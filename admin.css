@@ -83,3 +83,5 @@ label { font-weight: 600; display: inline-flex; gap: 0.5rem; align-items: center
 
 .astuces { padding-left: 1.1rem; font-size: 0.9rem; display: grid; gap: 0.4rem; max-width: 80ch; }
 code { background: #ecece8; padding: 0.05rem 0.3rem; border-radius: 2px; }
+
+.connexion[hidden] { display: none; }

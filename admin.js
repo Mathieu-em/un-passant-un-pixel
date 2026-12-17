@@ -53,6 +53,7 @@ async function entrer() {
     document.getElementById('outils').hidden = false;
   } catch (e) {
     erreur.textContent = e.message;
+    document.getElementById('connexion').hidden = false;
   }
 }
 
@@ -182,4 +183,8 @@ document.getElementById('btn-suppr-simules').addEventListener('click', (e) =>
 );
 
 // ---------- Démarrage ----------
-if (code) entrer();
+// On entre directement ; le formulaire n'apparaît que si le serveur demande un code.
+entrer().then(() => {
+  if (!document.getElementById('outils').hidden) return;
+  document.getElementById('erreur-connexion').textContent = code ? 'Code incorrect.' : '';
+});

@@ -1,5 +1,5 @@
-// /api/admin : outils de test, protégés par le code ADMIN_CODE
-// (variable d'environnement à créer dans Vercel : Settings > Environment Variables).
+// /api/admin : outils de test. Ouverts à tous, sauf si la variable ADMIN_CODE
+// existe dans Vercel (Settings > Environment Variables) : le code est alors demandé.
 //
 // GET  → état de la base (aujourd'hui + jours enregistrés)
 // POST { action, ... } :
@@ -18,13 +18,10 @@ const borne = (n, min, max) => Math.min(max, Math.max(min, parseInt(n, 10) || 0)
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
 
+  // Sans variable ADMIN_CODE, la page admin est ouverte à tous (usage de test).
+  // Si ADMIN_CODE existe dans Vercel, le code devient obligatoire.
   const code = process.env.ADMIN_CODE;
-  if (!code) {
-    return res.status(503).json({
-      erreur: 'Aucun code admin. Dans Vercel : Settings > Environment Variables, ajoute ADMIN_CODE, puis redéploie.',
-    });
-  }
-  if (req.headers['x-code-admin'] !== code) {
+  if (code && req.headers['x-code-admin'] !== code) {
     return res.status(401).json({ erreur: 'Code incorrect.' });
   }
   if (!baseConnectee) return pasDeBase(res);
