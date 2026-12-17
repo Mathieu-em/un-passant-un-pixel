@@ -1,94 +1,277 @@
+/* =============================================================
+   Un passant, un pixel
+   DA : signalétique de lieu public. Béton pour la page,
+   noir pur pour l'écran, blanc pour le téléphone,
+   un seul jaune de signalétique. Les couleurs vives
+   appartiennent aux passants.
+   ============================================================= */
 :root {
-  color: #171717;
-  background: #f2f0ea;
-  font-family: Arial, Helvetica, sans-serif;
-  font-synthesis: none;
+  --beton: #d6d7d2;
+  --beton-fonce: #b9bab4;
+  --noir: #000000;
+  --blanc: #ffffff;
+  --texte: #1d1d1b;
+  --texte-doux: #5c5d58;
+  --signal: #ffd400;
+  --police: "Overpass", "Helvetica Neue", Arial, sans-serif;
 }
 
-* {
-  box-sizing: border-box;
-}
+* { box-sizing: border-box; margin: 0; padding: 0; }
 
-html,
+html { font-size: 16px; }
+
 body {
+  background: var(--beton);
+  color: var(--texte);
+  font-family: var(--police);
+  line-height: 1.4;
+  padding: clamp(1.25rem, 3.5vw, 3rem);
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--texte); outline-offset: 3px; }
+
+/* ---------- En-tête : un panneau, pas un hero ---------- */
+.tete {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 1rem;
+  margin-bottom: clamp(1.5rem, 3vw, 2.5rem);
+}
+
+h1 {
+  font-weight: 900;
+  font-size: clamp(2.4rem, 6.5vw, 5.2rem);
+  line-height: 0.86;
+  letter-spacing: -0.035em;
+}
+
+.date {
+  font-weight: 600;
+  font-size: 1.05rem;
+  text-align: right;
+  color: var(--texte-doux);
+}
+
+/* ---------- Disposition ---------- */
+.hall {
+  display: grid;
+  grid-template-columns: auto 340px;
+  justify-content: start;
+  gap: clamp(2.5rem, 7vw, 7rem);
+  align-items: start;
+}
+
+/* ---------- L'écran public ---------- */
+.ecran {
+  background: var(--noir);
+  padding: clamp(10px, 1.6vw, 22px);
+  /* un vrai écran : angles à peine adoucis */
+  border-radius: 3px;
+  width: min(100%, calc(100vh - 13rem));
+  min-width: min(100%, 320px);
+}
+
+#grille-ecran {
+  display: block;
   width: 100%;
-  height: 100%;
-  margin: 0;
+  aspect-ratio: 1;
+  image-rendering: pixelated;
+}
+
+.bandeau {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  background: var(--signal);
+  color: var(--noir);
+  margin-top: clamp(10px, 1.6vw, 22px);
+  padding: 0.7rem 0.9rem;
+}
+.bandeau p { font-weight: 800; font-size: clamp(0.95rem, 1.6vw, 1.25rem); letter-spacing: -0.01em; }
+.qr { width: 2.4rem; height: 2.4rem; flex: none; shape-rendering: crispEdges; }
+
+.sous-ecran {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 0.75rem;
+  width: min(100%, calc(100vh - 13rem));
+  min-width: min(100%, 320px);
+  color: var(--texte-doux);
+  font-size: 0.95rem;
+}
+.sous-ecran strong { color: var(--texte); font-weight: 800; }
+
+/* Commandes de démo : volontairement hors du « décor » */
+.demo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.6rem;
+  margin-top: 2rem;
+  font-size: 0.9rem;
+  color: var(--texte-doux);
+}
+.demo p { margin-right: 0.3rem; }
+.demo button {
+  background: transparent;
+  border: 1.5px solid var(--texte);
+  border-radius: 2px;
+  padding: 0.45rem 0.8rem 0.35rem;
+  font-weight: 600;
+  color: var(--texte);
+}
+.demo button:hover { background: var(--texte); color: var(--beton); }
+
+/* ---------- Le téléphone ---------- */
+.tel-zone { position: sticky; top: 2rem; }
+
+.tel {
+  background: var(--blanc);
+  border-radius: 36px;
+  box-shadow: 0 0 0 9px var(--texte);
+  margin: 9px;
+  height: min(680px, calc(100vh - 9rem));
+  min-height: 560px;
+  padding: 2.2rem 1.5rem 1.5rem;
+  display: flex;
+  flex-direction: column;
   overflow: hidden;
 }
 
-body {
-  background: #f2f0ea;
-}
+.legende-tel { margin-top: 1.4rem; font-size: 0.85rem; color: var(--texte-doux); text-align: center; }
 
-#scene {
-  position: fixed;
-  inset: 0;
-  touch-action: none;
-}
+.vue { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.vue[hidden] { display: none; }
 
-#scene canvas {
+.salut { font-weight: 800; font-size: 1.6rem; letter-spacing: -0.02em; margin-bottom: 1.25rem; }
+
+/* La plaque : comme un numéro de quai */
+.plaque {
+  background: var(--noir);
+  color: var(--blanc);
+  border-radius: 6px;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  width: 100%;
+  margin: auto 0 1.25rem;
+}
+.plaque span {
+  font-weight: 900;
+  font-size: clamp(4rem, 9vw, 7rem);
+  letter-spacing: -0.05em;
+  line-height: 1;
+  padding-top: 0.12em; /* Overpass : rééquilibre optique */
+}
+.plaque.longue span { font-size: clamp(3rem, 6.5vw, 5rem); }
+
+.phrase { font-size: 1.05rem; line-height: 1.45; color: var(--texte); }
+.phrase.grande { font-weight: 800; font-size: 1.6rem; line-height: 1.15; letter-spacing: -0.02em; margin-bottom: 0.6rem; }
+.centre { text-align: center; }
+sup { font-size: 0.65em; line-height: 0; vertical-align: 0.45em; }
+
+.action {
+  width: 100%;
+  margin-top: auto;
+  background: var(--noir);
+  color: var(--blanc);
+  border: none;
+  border-radius: 999px;
+  padding: 1rem 1rem 0.85rem;
+  font-weight: 800;
+  font-size: 1rem;
+}
+.action:active { transform: scale(0.98); }
+.action.discrete { background: transparent; color: var(--texte); border: 1.5px solid var(--texte); }
+.actions { margin-top: auto; display: grid; gap: 0.6rem; }
+.actions .action { margin-top: 0; }
+
+/* Aperçu de l'écran avec son pixel */
+.apercu {
   display: block;
   width: 100%;
-  height: 100%;
+  aspect-ratio: 1;
+  background: var(--noir);
+  border-radius: 4px;
+  image-rendering: pixelated;
+}
+.aide { font-size: 0.8rem; color: var(--texte-doux); margin-top: 0.45rem; }
+
+/* Nuancier : 12 couleurs nommées */
+.nuancier {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px;
+  margin-top: 1rem;
+}
+.nuancier button {
+  aspect-ratio: 1;
+  border: none;
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12);
+}
+.nuancier button[aria-checked="true"] {
+  box-shadow: 0 0 0 2px var(--blanc), 0 0 0 4.5px var(--noir);
+}
+.nom-couleur { font-weight: 800; font-size: 1.15rem; margin: 0.8rem 0 1rem; min-height: 1.5em; }
+
+/* Confirmation */
+.pastille {
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 4px;
+  margin-bottom: 1.4rem;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12);
 }
 
-.interface {
-  position: fixed;
-  z-index: 2;
-  left: 28px;
-  right: 28px;
-  pointer-events: none;
+/* Les jours d'avant : des portraits */
+.jours {
+  list-style: none;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem 0.8rem;
+  overflow-y: auto;
+  min-height: 0;
+  margin-bottom: 1rem;
+  align-content: start;
 }
+.jours canvas { display: block; width: 100%; aspect-ratio: 1; background: var(--noir); border-radius: 3px; image-rendering: pixelated; }
+.jours strong { display: block; font-weight: 800; font-size: 0.9rem; margin-top: 0.4rem; }
+.jours span { font-size: 0.8rem; color: var(--texte-doux); }
+.jours .rien { grid-column: 1 / -1; color: var(--texte-doux); }
 
-header {
-  top: 24px;
+.vue[data-vue="fin"] { justify-content: center; }
+.vue[data-vue="fin"] .action { margin-top: 2.5rem; }
+
+/* ---------- Pied ---------- */
+.pied {
+  margin-top: 3.5rem;
+  padding-top: 1rem;
+  border-top: 1.5px solid var(--beton-fonce);
   display: flex;
-  align-items: baseline;
   justify-content: space-between;
-  border-bottom: 1px solid rgba(23, 23, 23, 0.18);
-  padding-bottom: 10px;
+  gap: 1rem;
+  flex-wrap: wrap;
+  font-size: 0.85rem;
+  color: var(--texte-doux);
+}
+.pied button { background: none; border: none; text-decoration: underline; text-underline-offset: 3px; }
+
+/* ---------- Mobile : le téléphone d'abord ---------- */
+@media (max-width: 860px) {
+  .hall { grid-template-columns: 1fr; }
+  .tel-zone { order: -1; position: static; max-width: 380px; width: 100%; margin: 0 auto; }
+  .tel { height: auto; min-height: 600px; }
+  .ecran, .sous-ecran { width: 100%; }
+  .tete { flex-direction: column; align-items: flex-start; }
+  .date { text-align: left; }
 }
 
-header h1,
-header p,
-footer p {
-  margin: 0;
-}
-
-header h1 {
-  font-size: clamp(18px, 2vw, 28px);
-  font-weight: 500;
-  letter-spacing: -0.04em;
-}
-
-header p,
-footer p {
-  font-size: 11px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-
-footer {
-  bottom: 24px;
-  text-align: right;
-}
-
-@media (max-width: 600px) {
-  .interface {
-    left: 18px;
-    right: 18px;
-  }
-
-  header {
-    top: 18px;
-  }
-
-  footer {
-    bottom: 18px;
-  }
-
-  header p {
-    display: none;
-  }
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
 }

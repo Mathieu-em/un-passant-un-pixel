@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#ffffff" />
+  <title>Poser mon pixel</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="telephone.css" />
+</head>
+<body>
+  <main class="tel">
+    <p class="marque">Un passant, un pixel</p>
+
+    <!-- Chargement -->
+    <section class="vue" data-vue="chargement">
+      <p class="phrase centre attente">Connexion à l’écran…</p>
+    </section>
+
+    <!-- Erreur -->
+    <section class="vue" data-vue="erreur" hidden>
+      <p class="titre">L’écran ne répond pas.</p>
+      <p id="message-erreur" class="phrase"></p>
+      <button class="action" data-action="reessayer" type="button">Réessayer</button>
+    </section>
+
+    <!-- 1. Numéro du jour -->
+    <section class="vue" data-vue="accueil" hidden>
+      <p class="titre">Bonjour.</p>
+      <div class="plaque" aria-hidden="true"><span id="plaque-num">1</span></div>
+      <p class="phrase">Tu es la <span id="rang">1<sup>re</sup></span> personne à passer devant l’écran aujourd’hui. Tu as la main, le temps de poser un pixel.</p>
+      <button class="action" data-aller="couleur" type="button">Choisir ma couleur</button>
+    </section>
+
+    <!-- 2. Choix de la couleur -->
+    <section class="vue" data-vue="couleur" hidden>
+      <p class="titre">Ta couleur</p>
+      <canvas id="apercu" class="apercu" aria-label="Aperçu de l’écran avec ton pixel"></canvas>
+      <p class="aide">Ton pixel est entouré.</p>
+      <div id="nuancier" class="nuancier" role="radiogroup" aria-label="Couleurs"></div>
+      <p id="nom-couleur" class="nom-couleur" aria-live="polite"></p>
+      <button id="btn-poser" class="action" type="button">Poser mon pixel</button>
+      <p id="erreur-pose" class="erreur-pose" role="alert"></p>
+    </section>
+
+    <!-- 3. Confirmation -->
+    <section class="vue" data-vue="pose" hidden>
+      <div id="pastille" class="pastille" aria-hidden="true"></div>
+      <p class="titre">Pixel n° <span id="num-pose">1</span> posé.</p>
+      <p id="phrase-pose" class="phrase">Lève les yeux : il vient d’apparaître sur l’écran. Il y restera jusqu’à ce soir.</p>
+      <div class="actions">
+        <button class="action" data-aller="jours" type="button">Voir les jours d’avant</button>
+        <button class="action discrete" data-aller="fin" type="button">Terminer</button>
+      </div>
+    </section>
+
+    <!-- 4. Les jours d'avant -->
+    <section class="vue" data-vue="jours" hidden>
+      <p class="titre">Les jours d’avant</p>
+      <ul id="jours" class="jours"></ul>
+      <button class="action discrete" data-aller="fin" type="button">Terminer</button>
+    </section>
+
+    <!-- Fin -->
+    <section class="vue" data-vue="fin" hidden>
+      <div class="fin">
+        <p class="titre">Bonne route.</p>
+        <p class="phrase">Tu n’as plus la main sur l’écran. Rien à garder, rien à suivre : tu peux fermer cette page.</p>
+      </div>
+    </section>
+  </main>
+
+  <script src="commun.js"></script>
+  <script src="telephone.js"></script>
+</body>
+</html>

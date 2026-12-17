@@ -1,0 +1,156 @@
+/* =============================================================
+   La page du téléphone : ouverte en flashant le QR code
+   ============================================================= */
+:root {
+  --noir: #000;
+  --blanc: #fff;
+  --texte: #1d1d1b;
+  --texte-doux: #5c5d58;
+  --signal: #ffd400;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body { min-height: 100%; }
+
+body {
+  background: var(--blanc);
+  color: var(--texte);
+  font-family: "Overpass", "Helvetica Neue", Arial, sans-serif;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+
+button { font: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--noir); outline-offset: 3px; }
+sup { font-size: 0.65em; line-height: 0; vertical-align: 0.45em; }
+
+.tel {
+  max-width: 440px;
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: max(1.25rem, env(safe-area-inset-top)) 1.4rem max(1.4rem, env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+}
+
+.marque {
+  font-weight: 800;
+  font-size: 0.85rem;
+  padding-bottom: 0.9rem;
+  margin-bottom: 1.5rem;
+  border-bottom: 3px solid var(--signal);
+}
+
+.vue { flex: 1; display: flex; flex-direction: column; }
+.vue[hidden] { display: none; }
+
+.titre {
+  font-weight: 800;
+  font-size: 1.75rem;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  margin-bottom: 1rem;
+}
+
+.phrase { font-size: 1.05rem; }
+.centre { text-align: center; }
+.attente { margin: auto 0; color: var(--texte-doux); }
+
+/* La plaque, comme un numéro de quai */
+.plaque {
+  background: var(--noir);
+  color: var(--blanc);
+  border-radius: 6px;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  margin: auto 0 1.25rem;
+}
+.plaque span {
+  font-weight: 900;
+  font-size: clamp(5rem, 32vw, 8.5rem);
+  letter-spacing: -0.05em;
+  line-height: 1;
+  padding-top: 0.12em;
+}
+.plaque.longue span { font-size: clamp(3.6rem, 22vw, 6rem); }
+
+.action {
+  width: 100%;
+  margin-top: auto;
+  background: var(--noir);
+  color: var(--blanc);
+  border: none;
+  border-radius: 999px;
+  padding: 1.05rem 1rem 0.9rem;
+  font-weight: 800;
+  font-size: 1.05rem;
+}
+.vue[data-vue="accueil"] .action,
+.vue[data-vue="erreur"] .action { margin-top: 1.75rem; }
+.action:active { transform: scale(0.98); }
+.action:disabled { opacity: 0.5; cursor: wait; }
+.action.discrete { background: transparent; color: var(--texte); border: 2px solid var(--texte); }
+.actions { margin-top: auto; padding-top: 1.5rem; display: grid; gap: 0.6rem; }
+
+/* Aperçu */
+.apercu {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  background: var(--noir);
+  border-radius: 4px;
+  image-rendering: pixelated;
+}
+.aide { font-size: 0.85rem; color: var(--texte-doux); margin-top: 0.45rem; }
+
+/* Nuancier */
+.nuancier {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 8px;
+  margin-top: 1.1rem;
+}
+.nuancier button {
+  aspect-ratio: 1;
+  border: none;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12);
+}
+.nuancier button[aria-checked="true"] {
+  box-shadow: 0 0 0 2px var(--blanc), 0 0 0 5px var(--noir);
+}
+.nom-couleur { font-weight: 800; font-size: 1.25rem; margin: 0.9rem 0 1.2rem; min-height: 1.5em; }
+.erreur-pose { margin-top: 0.75rem; font-size: 0.9rem; min-height: 1.3em; }
+
+/* Confirmation */
+.pastille {
+  aspect-ratio: 1;
+  border-radius: 4px;
+  margin-bottom: 1.5rem;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12);
+}
+
+/* Les jours d'avant */
+.jours {
+  list-style: none;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.1rem 0.8rem;
+  align-content: start;
+}
+.jours canvas { display: block; width: 100%; aspect-ratio: 1; background: var(--noir); border-radius: 3px; image-rendering: pixelated; }
+.jours strong { display: block; font-weight: 800; font-size: 0.95rem; margin-top: 0.4rem; }
+.jours span { font-size: 0.85rem; color: var(--texte-doux); }
+.jours .rien { grid-column: 1 / -1; color: var(--texte-doux); }
+.vue[data-vue="jours"] .action { margin-top: auto; }
+.vue[data-vue="jours"] .jours { margin-bottom: 1.5rem; }
+
+.fin { margin: auto 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+}

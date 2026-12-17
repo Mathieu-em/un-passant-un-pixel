@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Un passant, un pixel (démo hors ligne)</title>
+  <meta name="description" content="Un écran dans un lieu de passage. Chaque passant y ajoute un pixel de sa couleur. Le soir, l'image devient le portrait de la journée." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="tete">
+    <h1>Un passant,<br />un pixel</h1>
+    <p id="date" class="date"></p>
+  </header>
+
+  <main class="hall">
+    <!-- ============ L'écran public ============ -->
+    <section class="ecran-zone" aria-label="Écran public">
+      <div class="ecran">
+        <canvas id="grille-ecran" aria-label="Image de la journée"></canvas>
+        <div class="bandeau">
+          <svg class="qr" viewBox="0 0 7 7" aria-hidden="true">
+            <path d="M0 0h3v3H0zM4 0h3v3H4zM0 4h3v3H0zM4 4h1v1H4zM6 4h1v1H6zM5 5h1v1H5zM4 6h1v1H4zM6 6h1v1H6z" />
+            <path d="M1 1h1v1H1zM5 1h1v1H5zM1 5h1v1H1z" fill="#ffd400" />
+          </svg>
+          <p>Flashez pour poser votre pixel</p>
+        </div>
+      </div>
+      <div class="sous-ecran">
+        <p><strong id="nb-passants">0</strong> <span id="mot-passants">passant</span> depuis l’ouverture</p>
+        <p id="taille-grille">Écran vide</p>
+      </div>
+
+      <div class="demo">
+        <p>Pour la démonstration :</p>
+        <button id="btn-suivant" type="button">Montrer le téléphone d’un autre passant</button>
+        <button id="btn-plus1" type="button">Faire passer quelqu’un</button>
+        <button id="btn-plus20" type="button">Faire passer 20 personnes</button>
+        <button id="btn-archiver" type="button">Clore la journée</button>
+      </div>
+    </section>
+
+    <!-- ============ Le téléphone d'un passant ============ -->
+    <section class="tel-zone" aria-label="Téléphone d’un passant">
+      <div class="tel">
+        <!-- 1. Numéro du jour -->
+        <div class="vue" data-vue="accueil">
+          <p class="salut">Bonjour.</p>
+          <div class="plaque" aria-hidden="true"><span id="plaque-num">1</span></div>
+          <p class="phrase">Tu es la <span id="rang">1<sup>re</sup> personne</span> à passer devant l’écran aujourd’hui.</p>
+          <button class="action" data-aller="couleur" type="button">Choisir ma couleur</button>
+        </div>
+
+        <!-- 2. Choix de la couleur -->
+        <div class="vue" data-vue="couleur" hidden>
+          <p class="salut">Ta couleur</p>
+          <canvas id="grille-apercu" class="apercu" aria-label="Aperçu de l’écran avec ton pixel"></canvas>
+          <p class="aide">Ton pixel est entouré.</p>
+          <div id="nuancier" class="nuancier" role="radiogroup" aria-label="Couleurs"></div>
+          <p id="nom-couleur" class="nom-couleur" aria-live="polite"></p>
+          <button id="btn-poser" class="action" type="button">Poser mon pixel</button>
+        </div>
+
+        <!-- 3. Confirmation -->
+        <div class="vue" data-vue="pose" hidden>
+          <div id="pastille" class="pastille" aria-hidden="true"></div>
+          <p class="phrase grande">Pixel n° <span id="num-pose">1</span> posé.</p>
+          <p class="phrase">Il est sur l’écran, et y restera jusqu’à ce soir.</p>
+          <div class="actions">
+            <button class="action" data-aller="jours" type="button">Voir les jours d’avant</button>
+            <button class="action discrete" data-aller="fin" type="button">Fermer</button>
+          </div>
+        </div>
+
+        <!-- 4. Les jours d'avant -->
+        <div class="vue" data-vue="jours" hidden>
+          <p class="salut">Les jours d’avant</p>
+          <ul id="jours" class="jours"></ul>
+          <button class="action discrete" data-aller="fin" type="button">Fermer</button>
+        </div>
+
+        <!-- Fin : le passant repart -->
+        <div class="vue" data-vue="fin" hidden>
+          <p class="phrase grande centre">Bonne route.</p>
+          <p class="phrase centre">Tu n’as plus la main sur l’écran. Rien à garder, rien à suivre : tu peux fermer cette page.</p>
+        </div>
+      </div>
+      <p class="legende-tel">Le téléphone d’un passant, après avoir flashé le QR code.</p>
+    </section>
+  </main>
+
+  <footer class="pied">
+    <p>Prototype sans serveur : les pixels sont gardés dans ce navigateur. Mathieu El Marini, Paris 8.</p>
+    <button id="btn-reset" type="button">Recommencer à zéro</button>
+  </footer>
+
+  <script src="demo.js"></script>
+</body>
+</html>

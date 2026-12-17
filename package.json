@@ -1,0 +1,6 @@
+{
+  "name": "un-passant-un-pixel",
+  "private": true,
+  "type": "module",
+  "description": "Un écran public : chaque passant y pose un pixel depuis son téléphone."
+}

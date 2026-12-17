@@ -1,24 +1,40 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="fr">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Formes en mouvement, sculpture interactive Three.js." />
-    <title>Formes en mouvement</title>
-    <link rel="stylesheet" href="./style.css" />
-  </head>
-  <body>
-    <header class="interface">
-      <h1>Formes en mouvement</h1>
-      <p>Sculpture interactive</p>
-    </header>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Un passant, un pixel — l’écran</title>
+  <meta name="description" content="Un écran dans un lieu de passage. Chaque passant y pose un pixel depuis son téléphone. Le soir, l'image devient le portrait de la journée." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="ecran.css" />
+</head>
+<body>
+  <main class="ecran">
+    <div class="cadre">
+      <canvas id="grille" aria-label="Image de la journée"></canvas>
+      <p id="vide" class="vide">L’écran attend son premier pixel.</p>
+    </div>
 
-    <main id="scene" aria-label="Sculpture géométrique interactive en trois dimensions"></main>
+    <aside class="panneau">
+      <p id="date" class="date"></p>
+      <h1>Un passant,<br />un pixel</h1>
 
-    <footer class="interface">
-      <p>Déplacez le pointeur ou touchez l’écran</p>
-    </footer>
+      <p class="compte"><strong id="nb">0</strong> <span id="mot">passant</span> aujourd’hui</p>
+      <p id="taille" class="taille">&nbsp;</p>
 
-    <script type="module" src="./script.js"></script>
-  </body>
+      <a id="lien-qr" class="qr-bloc" href="telephone">
+        <svg id="qr" class="qr" aria-label="QR code vers la page du téléphone"></svg>
+        <span>Flashez pour poser votre pixel</span>
+      </a>
+
+      <p id="etat" class="etat" role="status"></p>
+    </aside>
+  </main>
+
+  <script src="qrcode.js"></script>
+  <script src="commun.js"></script>
+  <script src="ecran.js"></script>
+</body>
 </html>

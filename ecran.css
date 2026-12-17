@@ -1,0 +1,121 @@
+/* =============================================================
+   L'écran public : à afficher en plein écran (touche F11)
+   sur un ordinateur, une télé ou un vidéoprojecteur.
+   ============================================================= */
+:root {
+  --noir: #000;
+  --blanc: #fff;
+  --gris: #8a8a85;
+  --signal: #ffd400;
+  --marge: clamp(16px, 3vmin, 40px);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body { height: 100%; }
+
+body {
+  background: var(--noir);
+  color: var(--blanc);
+  font-family: "Overpass", "Helvetica Neue", Arial, sans-serif;
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+
+/* Paysage : la grille à gauche, aussi haute que l'écran ; le panneau à droite */
+.ecran {
+  height: 100%;
+  display: grid;
+  grid-template-columns: auto minmax(260px, 1fr);
+  gap: var(--marge);
+  padding: var(--marge);
+}
+
+.cadre {
+  position: relative;
+  height: calc(100vh - 2 * var(--marge));
+  aspect-ratio: 1;
+}
+
+#grille { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+
+.vide {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--gris);
+  font-size: clamp(1rem, 2.2vmin, 1.5rem);
+  pointer-events: none;
+}
+.vide[hidden] { display: none; }
+
+.panneau {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.date { color: var(--gris); font-weight: 600; font-size: clamp(0.9rem, 1.8vmin, 1.2rem); }
+
+h1 {
+  font-weight: 900;
+  font-size: clamp(2.2rem, 6.5vmin, 5.5rem);
+  line-height: 0.88;
+  letter-spacing: -0.035em;
+  margin-top: 0.6em;
+}
+
+.compte {
+  margin-top: auto;
+  font-size: clamp(1.1rem, 2.6vmin, 1.8rem);
+}
+.compte strong {
+  display: block;
+  font-weight: 900;
+  font-size: clamp(3rem, 11vmin, 9rem);
+  line-height: 0.9;
+  letter-spacing: -0.04em;
+}
+.taille { color: var(--gris); font-size: clamp(0.9rem, 1.8vmin, 1.2rem); margin-top: 0.3em; }
+
+/* Le bloc jaune : la seule couleur de l'interface */
+.qr-bloc {
+  display: flex;
+  align-items: center;
+  gap: clamp(12px, 2vmin, 24px);
+  margin-top: clamp(16px, 3vmin, 40px);
+  background: var(--signal);
+  color: var(--noir);
+  padding: clamp(12px, 2vmin, 22px);
+  text-decoration: none;
+}
+.qr {
+  width: clamp(96px, 20vmin, 220px);
+  height: clamp(96px, 20vmin, 220px);
+  flex: none;
+  shape-rendering: crispEdges;
+}
+.qr-bloc span {
+  font-weight: 800;
+  font-size: clamp(1.1rem, 2.8vmin, 2rem);
+  line-height: 1.05;
+  letter-spacing: -0.015em;
+}
+
+.etat {
+  margin-top: 0.8em;
+  min-height: 1.3em;
+  color: var(--gris);
+  font-size: clamp(0.8rem, 1.5vmin, 1rem);
+}
+.etat.erreur { color: var(--signal); }
+
+/* Portrait (téléphone, écran vertical) : la grille au-dessus */
+@media (max-aspect-ratio: 1/1) {
+  body { overflow: auto; }
+  .ecran { grid-template-columns: 1fr; height: auto; }
+  .cadre { height: auto; width: 100%; }
+  .compte { margin-top: 1.5rem; }
+}
