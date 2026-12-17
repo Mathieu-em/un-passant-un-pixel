@@ -1,0 +1,85 @@
+/* Page admin : un outil, donc sobre. Même typo et mêmes couleurs que le reste. */
+:root {
+  --beton: #d6d7d2;
+  --noir: #000;
+  --blanc: #fff;
+  --texte: #1d1d1b;
+  --texte-doux: #5c5d58;
+  --signal: #ffd400;
+  --rouge: #b3261e;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--beton);
+  color: var(--texte);
+  font-family: "Overpass", "Helvetica Neue", Arial, sans-serif;
+  line-height: 1.45;
+  padding: clamp(1rem, 3vw, 2.5rem);
+  font-variant-numeric: tabular-nums;
+}
+
+button, input, select { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--noir); outline-offset: 2px; }
+
+.tete { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.75rem; }
+h1 { font-weight: 900; font-size: clamp(1.6rem, 3.5vw, 2.4rem); letter-spacing: -0.03em; line-height: 1; }
+h1 span { background: var(--signal); padding: 0.05em 0.25em 0; font-size: 0.55em; vertical-align: middle; letter-spacing: 0; }
+.liens { display: flex; gap: 1.1rem; flex-wrap: wrap; }
+.liens a { color: var(--texte); font-weight: 800; text-underline-offset: 3px; }
+
+.carte { background: var(--blanc); border-radius: 4px; padding: 1.4rem; }
+.carte + .carte, .colonnes + .carte { margin-top: 1.25rem; }
+.colonnes { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 1.25rem; align-items: start; }
+.colonnes .carte + .carte { margin-top: 0; }
+
+h2 { font-weight: 800; font-size: 1.3rem; letter-spacing: -0.01em; margin-bottom: 0.6rem; }
+h3 { font-weight: 800; font-size: 0.95rem; margin: 1.4rem 0 0.5rem; }
+.grand strong { font-weight: 900; font-size: 3rem; line-height: 1; letter-spacing: -0.03em; margin-right: 0.2rem; }
+.aide { font-size: 0.85rem; color: var(--texte-doux); margin-top: 0.4rem; max-width: 60ch; }
+
+.ligne { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.ligne + .ligne { margin-top: 0.75rem; }
+
+button {
+  background: var(--noir);
+  color: var(--blanc);
+  border: 2px solid var(--noir);
+  border-radius: 999px;
+  padding: 0.5rem 1rem 0.4rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+button:disabled { opacity: 0.45; cursor: wait; }
+button.danger { background: var(--blanc); color: var(--rouge); border-color: var(--rouge); }
+button.petit { padding: 0.2rem 0.65rem 0.1rem; font-size: 0.8rem; }
+button.en-cours { background: var(--signal); color: var(--noir); border-color: var(--noir); }
+
+input, select {
+  border: 2px solid var(--texte);
+  border-radius: 4px;
+  padding: 0.4rem 0.6rem 0.3rem;
+  background: var(--blanc);
+}
+input[type="number"] { width: 6.5rem; }
+label { font-weight: 600; display: inline-flex; gap: 0.5rem; align-items: center; }
+
+.connexion { max-width: 480px; }
+.connexion input { flex: 1; min-width: 0; }
+
+.message { min-height: 1.5em; font-weight: 800; margin-bottom: 1rem; }
+.message:empty { display: none; }
+#message { background: var(--signal); padding: 0.6rem 0.9rem 0.5rem; border-radius: 4px; }
+.message.erreur { color: var(--rouge); background: none; padding: 0; margin: 0.75rem 0 0; }
+#message.erreur { background: var(--blanc); color: var(--rouge); border: 2px solid var(--rouge); padding: 0.5rem 0.9rem 0.4rem; margin: 0 0 1rem; }
+
+.table-jours { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.table-jours th { text-align: left; font-weight: 600; color: var(--texte-doux); padding: 0.3rem 0.4rem; border-bottom: 2px solid var(--texte); }
+.table-jours td { padding: 0.45rem 0.4rem; border-bottom: 1px solid #e3e3df; }
+.table-jours td:nth-child(2) { font-weight: 800; }
+.etiquette { font-size: 0.75rem; font-weight: 800; padding: 0.1rem 0.4rem 0; border-radius: 2px; background: #ecece8; }
+.etiquette.jour { background: var(--signal); }
+
+.astuces { padding-left: 1.1rem; font-size: 0.9rem; display: grid; gap: 0.4rem; max-width: 80ch; }
+code { background: #ecece8; padding: 0.05rem 0.3rem; border-radius: 2px; }

@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex" />
+  <title>Admin — Un passant, un pixel</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="admin.css" />
+</head>
+<body>
+  <header class="tete">
+    <h1>Un passant, un pixel <span>admin</span></h1>
+    <nav class="liens">
+      <a href="/" target="_blank">Ouvrir l’écran</a>
+      <a href="telephone?encore" target="_blank">Ouvrir le téléphone</a>
+      <a href="demo" target="_blank">Démo hors ligne</a>
+    </nav>
+  </header>
+
+  <!-- Connexion -->
+  <form id="connexion" class="carte connexion">
+    <h2>Code d’accès</h2>
+    <p class="aide">Le code défini dans Vercel (variable ADMIN_CODE).</p>
+    <div class="ligne">
+      <input id="code" type="password" autocomplete="current-password" aria-label="Code d’accès" required />
+      <button type="submit">Entrer</button>
+    </div>
+    <p id="erreur-connexion" class="message erreur" role="alert"></p>
+  </form>
+
+  <main id="outils" hidden>
+    <p id="message" class="message" role="status"></p>
+
+    <div class="colonnes">
+      <!-- Aujourd'hui -->
+      <section class="carte">
+        <h2>Aujourd’hui</h2>
+        <p class="grand"><strong id="total-jour">0</strong> passants</p>
+
+        <h3>Ajouter des passants d’un coup</h3>
+        <div class="ligne">
+          <button data-ajouter="1" type="button">+1</button>
+          <button data-ajouter="10" type="button">+10</button>
+          <button data-ajouter="50" type="button">+50</button>
+          <button data-ajouter="200" type="button">+200</button>
+        </div>
+        <p class="aide">L’écran anime seulement les 3 derniers d’un lot, et affiche les autres directement.</p>
+
+        <h3>Simulation en direct</h3>
+        <p class="aide">Un passant arrive régulièrement : l’écran joue la prise d’écran à chaque fois. Garde cette page ouverte pendant la simulation.</p>
+        <div class="ligne">
+          <label>Un passant toutes les
+            <select id="intervalle">
+              <option value="4">4 s</option>
+              <option value="6" selected>6 s</option>
+              <option value="10">10 s</option>
+              <option value="20">20 s</option>
+            </select>
+          </label>
+          <button id="btn-direct" type="button">Lancer</button>
+        </div>
+        <p id="etat-direct" class="aide"></p>
+
+        <h3>Remettre à zéro</h3>
+        <button id="btn-vider" class="danger" type="button">Vider la journée d’aujourd’hui</button>
+      </section>
+
+      <!-- Jours passés -->
+      <section class="carte">
+        <h2>Jours passés</h2>
+
+        <h3>Créer un jour</h3>
+        <form id="form-jour" class="ligne">
+          <input id="date-jour" type="date" required aria-label="Date" />
+          <input id="nb-jour" type="number" min="1" max="2000" value="150" required aria-label="Nombre de passants" />
+          <button type="submit">Créer</button>
+        </form>
+        <p class="aide">Pour tester « Les jours d’avant ». Un jour existant à cette date est remplacé.</p>
+
+        <div class="ligne">
+          <button id="btn-mois" type="button">Remplir le mois en cours</button>
+          <button id="btn-suppr-simules" class="danger" type="button">Supprimer les jours simulés</button>
+        </div>
+
+        <h3>Dans la base</h3>
+        <table class="table-jours">
+          <thead><tr><th>Date</th><th>Passants</th><th></th><th></th></tr></thead>
+          <tbody id="liste-jours"></tbody>
+        </table>
+      </section>
+    </div>
+
+    <section class="carte">
+      <h2>Tester sur un téléphone</h2>
+      <ul class="astuces">
+        <li>Un téléphone ne peut poser qu’un pixel par jour. Pour recommencer, ouvre <code>/telephone?encore</code>.</li>
+        <li>Les pixels « retrouvés » dans l’historique sont mémorisés sur le téléphone qui les a posés : les passants ajoutés ici n’appartiennent à personne.</li>
+        <li>Quota gratuit : 500 000 commandes par mois. Un écran ouvert en consomme environ 1 400 par heure ; ferme son onglet quand tu ne t’en sers pas.</li>
+      </ul>
+    </section>
+  </main>
+
+  <script src="admin.js"></script>
+</body>
+</html>
