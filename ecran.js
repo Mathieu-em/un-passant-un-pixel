@@ -1,15 +1,21 @@
 // =============================================================
-//  L'écran public : affiche les pixels du jour et se met à jour
-//  toutes les 2,5 secondes en demandant les nouveaux pixels au serveur.
+//  L'écran public : affiche les pixels du jour et demande les
+//  nouveaux au serveur toutes les 2,5 secondes.
+//  Chaque nouveau pixel « prend l'écran » quelques secondes :
+//  tout l'écran se remplit de sa couleur avec son numéro,
+//  puis se rétracte jusqu'à sa case dans la grille.
 // =============================================================
 
 const canvas = document.getElementById('grille');
 const etat = document.getElementById('etat');
+const voile = document.getElementById('voile');
 const mouvementReduit = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 let jour = null;
-let pixels = [];
-let animation = null;
+let pixels = [];     // tous les pixels du jour reçus du serveur
+let affiches = 0;    // combien sont déjà visibles sur l'écran
+let enCours = false; // une prise d'écran est-elle en train de se jouer ?
+let eclat = null;
 
 // ---------- QR code vers la page du téléphone ----------
 function dessinerQR() {
@@ -32,27 +38,115 @@ function dessinerQR() {
   svg.innerHTML = `<path d="${d}" fill="#000"/>`;
 }
 
-// ---------- Affichage ----------
-function afficher(nouveaux) {
-  cancelAnimationFrame(animation);
-  if (nouveaux > 0 && !mouvementReduit) {
-    // Le pixel qui arrive s'allume en blanc puis prend sa couleur
-    const debut = performance.now();
-    const pas = (t) => {
-      const p = Math.min(1, (t - debut) / 800);
-      dessiner(canvas, pixels, { eclat: 1 - p });
-      if (p < 1) animation = requestAnimationFrame(pas);
-    };
-    animation = requestAnimationFrame(pas);
-  } else {
-    dessiner(canvas, pixels);
-  }
-
-  const nb = pixels.length;
+// ---------- Affichage de la grille et des compteurs ----------
+function majCompteurs(nb) {
   document.getElementById('vide').hidden = nb > 0;
   document.getElementById('nb').textContent = nb;
   document.getElementById('mot').textContent = nb > 1 ? 'passants' : 'passant';
   document.getElementById('taille').textContent = nb ? `Grille de ${cote(nb)} × ${cote(nb)}` : '\u00a0';
+}
+
+// Dessine les pixels visibles ; avecEclat : le dernier s'allume brièvement en blanc
+function rendre(avecEclat = false) {
+  cancelAnimationFrame(eclat);
+  const visibles = pixels.slice(0, affiches);
+  if (avecEclat && !mouvementReduit) {
+    const debut = performance.now();
+    const pas = (t) => {
+      const p = Math.min(1, (t - debut) / 700);
+      dessiner(canvas, visibles, { eclat: 1 - p });
+      if (p < 1) eclat = requestAnimationFrame(pas);
+    };
+    eclat = requestAnimationFrame(pas);
+  } else {
+    dessiner(canvas, visibles);
+  }
+  majCompteurs(affiches);
+}
+
+// ---------- La prise d'écran ----------
+// Texte noir sur les couleurs claires, blanc sur les foncées
+function estClaire(hex) {
+  const v = parseInt(hex.slice(1), 16);
+  const r = (v >> 16) / 255, g = ((v >> 8) & 255) / 255, b = (v & 255) / 255;
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.55;
+}
+
+// Position à l'écran de la case n° k dans une grille de « total » pixels
+function rectCase(k, total) {
+  const r = canvas.getBoundingClientRect();
+  const c = r.width / cote(total);
+  const { x, y } = position(k);
+  return { left: r.left + x * c, top: r.top + y * c, cote: c };
+}
+
+function prendreLEcran(k) {
+  return new Promise((fini) => {
+    cancelAnimationFrame(eclat);
+    const couleur = pixels[k];
+    const teinte = NUANCIER.find((t) => t.hex === couleur);
+
+    // La grille s'agrandit d'abord : la case du nouveau pixel attend, vide
+    dessiner(canvas, [...pixels.slice(0, k), CASE_VIDE]);
+    majCompteurs(k + 1);
+
+    voile.style.background = couleur;
+    voile.style.color = estClaire(couleur) ? '#000' : '#fff';
+    document.getElementById('voile-num').textContent = `n° ${k + 1}`;
+    document.getElementById('voile-nom').textContent = teinte ? teinte.nom : '';
+    voile.hidden = false;
+
+    const finir = () => { voile.hidden = true; fini(); };
+
+    if (mouvementReduit) {
+      setTimeout(finir, 2000);
+      return;
+    }
+
+    // Le voile s'ouvre depuis le centre, reste, puis se rétracte dans sa case
+    const cible = rectCase(k, k + 1);
+    const sx = cible.cote / innerWidth;
+    const sy = cible.cote / innerHeight;
+    const vers = `translate(${cible.left}px, ${cible.top}px) scale(${sx}, ${sy})`;
+
+    const forme = voile.animate([
+      { clipPath: 'circle(0% at 50% 50%)', transform: 'none', easing: 'cubic-bezier(.3,0,.1,1)' },
+      { clipPath: 'circle(75% at 50% 50%)', transform: 'none', offset: 0.2 },
+      { clipPath: 'circle(75% at 50% 50%)', transform: 'none', offset: 0.68, easing: 'cubic-bezier(.7,0,.25,1)' },
+      { clipPath: 'circle(75% at 50% 50%)', transform: vers },
+    ], { duration: 3200, fill: 'forwards' });
+
+    document.querySelector('.voile-contenu').animate([
+      { opacity: 0, transform: 'scale(0.92)' },
+      { opacity: 1, transform: 'none', offset: 0.22 },
+      { opacity: 1, transform: 'none', offset: 0.6 },
+      { opacity: 0, transform: 'none', offset: 0.68 },
+      { opacity: 0 },
+    ], { duration: 3200, fill: 'forwards' });
+
+    forme.onfinish = () => { finir(); forme.cancel(); };
+  });
+}
+
+// Joue les prises d'écran une par une. S'il y a du retard (beaucoup
+// de passants d'un coup), on affiche directement les plus anciens
+// et on ne fait prendre l'écran qu'aux derniers.
+async function jouerFile() {
+  if (enCours) return;
+  enCours = true;
+  while (affiches < pixels.length) {
+    if (pixels.length - affiches > 3) {
+      affiches = pixels.length - 3;
+      rendre();
+    }
+    const k = affiches;
+    const jourDeDepart = jour;
+    await prendreLEcran(k);
+    if (jour !== jourDeDepart) break; // minuit est passé pendant l'animation
+    affiches = k + 1;
+    rendre(true);
+  }
+  enCours = false;
 }
 
 // ---------- Mise à jour depuis le serveur ----------
@@ -62,18 +156,25 @@ async function actualiser() {
     const data = await rep.json();
     if (!rep.ok) throw new Error(data.erreur || `Erreur ${rep.status}`);
 
+    const premierChargement = jour === null;
     if (data.jour !== jour) {
       // Nouveau jour (ou premier chargement) : on repart de la liste complète
-      const changement = jour !== null;
       jour = data.jour;
       pixels = [];
-      if (changement || data.depuis > 0) return actualiser();
+      affiches = 0;
+      rendre();
+      if (data.depuis > 0) return actualiser();
     }
 
-    // Les pixels reçus prolongent ceux qu'on a déjà
     if (data.depuis === pixels.length && data.pixels.length) {
       pixels.push(...data.pixels);
-      afficher(data.pixels.length);
+      if (premierChargement) {
+        // À l'ouverture de la page, les pixels déjà posés s'affichent tout de suite
+        affiches = pixels.length;
+        rendre();
+      } else {
+        jouerFile();
+      }
     }
 
     etat.textContent = '';
@@ -97,10 +198,10 @@ function majDate() {
 // ---------- Démarrage ----------
 dessinerQR();
 majDate();
-afficher(0);
+rendre();
 actualiser();
 // Toutes les 2,5 s, et seulement quand l'onglet est affiché (quota gratuit d'Upstash)
 setInterval(() => { if (!document.hidden) actualiser(); }, 2500);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) actualiser(); });
 setInterval(majDate, 20000);
-addEventListener('resize', () => afficher(0));
+addEventListener('resize', () => { if (!enCours) rendre(); });

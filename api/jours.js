@@ -1,7 +1,8 @@
 // GET /api/jours → les portraits des jours précédents (les plus récents d'abord)
 import { commandes, jourParis, baseConnectee, pasDeBase } from '../lib/redis.js';
 
-const NB_JOURS = 8;
+// De quoi remplir le mois en cours et la fin du précédent
+const NB_JOURS = 35;
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');

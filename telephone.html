@@ -59,7 +59,12 @@
     <!-- 4. Les jours d'avant -->
     <section class="vue" data-vue="jours" hidden>
       <p class="titre">Les jours d’avant</p>
+      <div class="onglets" role="tablist" aria-label="Affichage">
+        <button type="button" role="tab" data-mode="liste" aria-selected="true">Jour par jour</button>
+        <button type="button" role="tab" data-mode="mois" aria-selected="false">Le mois</button>
+      </div>
       <ul id="jours" class="jours"></ul>
+      <div id="mois" class="mois" hidden></div>
       <button class="action discrete" data-aller="fin" type="button">Terminer</button>
     </section>
 

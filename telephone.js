@@ -108,6 +108,7 @@ btnPoser.addEventListener('click', async () => {
       body: JSON.stringify({ couleur: choix.hex }),
     });
     memoire.ecrire(`pose:${data.jour}`, { numero: data.numero, couleur: choix.hex });
+    pixels.push(choix.hex);
     montrerPose(data.numero, choix.hex, false);
   } catch (e) {
     erreurPose.textContent = e.message;
@@ -127,28 +128,34 @@ function montrerPose(numero, couleur, deja) {
 }
 
 // ---------- Les jours d'avant ----------
+// Chaque téléphone se souvient de ses propres pixels (clé « pose:AAAA-MM-JJ »),
+// ce qui permet de retrouver le sien dans les portraits, sans compte.
 const formatJour = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'short', timeZone: 'UTC' });
+const formatMois = new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+const dateUTC = (j) => new Date(`${j}T12:00:00Z`);
+
+let historique = null; // jours reçus du serveur
+let mode = 'liste';
+
+document.querySelectorAll('.onglets button').forEach((b) =>
+  b.addEventListener('click', () => {
+    mode = b.dataset.mode;
+    document.querySelectorAll('.onglets button').forEach((x) =>
+      x.setAttribute('aria-selected', x === b)
+    );
+    rendreHistorique();
+  })
+);
 
 async function chargerJours() {
   const liste = document.getElementById('jours');
+  document.getElementById('mois').hidden = true;
+  liste.hidden = false;
   liste.innerHTML = '<li class="rien">Chargement…</li>';
   try {
     const { jours } = await api('api/jours');
-    liste.innerHTML = '';
-    if (!jours.length) {
-      liste.innerHTML = '<li class="rien">Pas encore de portrait : celui d’aujourd’hui sera le premier, ce soir.</li>';
-      return;
-    }
-    jours.forEach((j) => {
-      const li = document.createElement('li');
-      const c = document.createElement('canvas');
-      const texte = document.createElement('div');
-      const date = avecMajuscule(formatJour.format(new Date(`${j.date}T12:00:00Z`)));
-      texte.innerHTML = `<strong>${date}</strong><span>${j.pixels.length} passant${j.pixels.length > 1 ? 's' : ''}</span>`;
-      li.append(c, texte);
-      liste.appendChild(li);
-      dessiner(c, j.pixels);
-    });
+    historique = jours;
+    rendreHistorique();
   } catch (e) {
     liste.innerHTML = '';
     const li = document.createElement('li');
@@ -156,6 +163,96 @@ async function chargerJours() {
     li.textContent = e.message;
     liste.appendChild(li);
   }
+}
+
+function rendreHistorique() {
+  if (!historique) return;
+  const enListe = mode === 'liste';
+  document.getElementById('jours').hidden = !enListe;
+  document.getElementById('mois').hidden = enListe;
+  if (enListe) rendreListe(); else rendreMois();
+}
+
+// Jour par jour : un portrait par jour, avec son pixel entouré
+function rendreListe() {
+  const liste = document.getElementById('jours');
+  liste.innerHTML = '';
+  if (!historique.length) {
+    liste.innerHTML = '<li class="rien">Pas encore de portrait : celui d’aujourd’hui sera le premier, ce soir.</li>';
+    return;
+  }
+  historique.forEach((j) => {
+    const moi = memoire.lire(`pose:${j.date}`);
+    const li = document.createElement('li');
+    const c = document.createElement('canvas');
+    const texte = document.createElement('div');
+    const n = j.pixels.length;
+    texte.innerHTML = `<strong>${avecMajuscule(formatJour.format(dateUTC(j.date)))}</strong>
+      <span>${n} passant${n > 1 ? 's' : ''}</span>`;
+    if (moi) {
+      const marque = document.createElement('span');
+      marque.className = 'mien';
+      marque.textContent = `Ton pixel : n° ${moi.numero}`;
+      texte.appendChild(marque);
+    }
+    li.append(c, texte);
+    liste.appendChild(li);
+    dessiner(c, j.pixels, moi ? { entoure: moi.numero - 1 } : {});
+  });
+}
+
+// Le mois : un calendrier de portraits, aujourd'hui compris
+function rendreMois() {
+  const zone = document.getElementById('mois');
+  zone.innerHTML = '';
+
+  const parDate = new Map(historique.map((j) => [j.date, j.pixels]));
+  parDate.set(jour, pixels); // l'image du jour, encore en train de se faire
+
+  // Les mois à afficher : le mois en cours, puis ceux qui ont des portraits
+  const mois = [...new Set([jour, ...parDate.keys()].map((d) => d.slice(0, 7)))].sort().reverse();
+
+  mois.forEach((m) => {
+    const [an, mo] = m.split('-').map(Number);
+    const bloc = document.createElement('section');
+    bloc.className = 'bloc-mois';
+    bloc.innerHTML = `<p class="nom-mois">${avecMajuscule(formatMois.format(dateUTC(`${m}-01`)))}</p>
+      <div class="semaine" aria-hidden="true"><span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span><span>D</span></div>`;
+    const grille = document.createElement('div');
+    grille.className = 'calendrier';
+
+    const decalage = (new Date(Date.UTC(an, mo - 1, 1)).getUTCDay() + 6) % 7; // lundi d'abord
+    const nbJours = new Date(Date.UTC(an, mo, 0)).getUTCDate();
+    for (let i = 0; i < decalage; i++) grille.appendChild(document.createElement('div'));
+
+    for (let d = 1; d <= nbJours; d++) {
+      const date = `${m}-${String(d).padStart(2, '0')}`;
+      const cellule = document.createElement('div');
+      cellule.className = 'jour';
+      const px = parDate.get(date);
+      const moi = memoire.lire(`pose:${date}`);
+      if (date === jour) cellule.classList.add('aujourdhui');
+      if (moi) cellule.classList.add('avec-moi');
+      if (date > jour) cellule.classList.add('futur');
+
+      if (px && px.length) {
+        const c = document.createElement('canvas');
+        c.setAttribute('aria-label', `${d} : ${px.length} passants`);
+        cellule.appendChild(c);
+        grille.appendChild(cellule);
+        cellule.insertAdjacentHTML('beforeend', `<span>${d}</span>`);
+        requestAnimationFrame(() => dessiner(c, px));
+      } else {
+        cellule.innerHTML = `<div class="case-vide"></div><span>${d}</span>`;
+        grille.appendChild(cellule);
+      }
+    }
+    bloc.appendChild(grille);
+    zone.appendChild(bloc);
+  });
+
+  zone.insertAdjacentHTML('beforeend',
+    '<p class="legende-mois"><span class="pastille-moi"></span>Les jours où tu as posé un pixel</p>');
 }
 
 demarrer();

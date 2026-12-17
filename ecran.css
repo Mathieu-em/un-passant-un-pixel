@@ -112,6 +112,30 @@ h1 {
 }
 .etat.erreur { color: var(--signal); }
 
+/* ---------- Le voile : un passant prend l'écran ---------- */
+.voile {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  transform-origin: 0 0;
+  will-change: transform, clip-path;
+}
+.voile[hidden] { display: none; }
+.voile-contenu { text-align: center; }
+.voile-num {
+  font-weight: 900;
+  font-size: 30vmin;
+  line-height: 0.85;
+  letter-spacing: -0.05em;
+}
+.voile-nom {
+  font-weight: 800;
+  font-size: 4.5vmin;
+  margin-top: 0.4em;
+}
+
 /* Portrait (téléphone, écran vertical) : la grille au-dessus */
 @media (max-aspect-ratio: 1/1) {
   body { overflow: auto; }

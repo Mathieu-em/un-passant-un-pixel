@@ -154,3 +154,60 @@ sup { font-size: 0.65em; line-height: 0; vertical-align: 0.45em; }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }
 }
+
+/* Onglets de l'historique */
+.onglets {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border: 2px solid var(--texte);
+  border-radius: 999px;
+  padding: 3px;
+  margin-bottom: 1.25rem;
+}
+.onglets button {
+  border: none;
+  background: transparent;
+  border-radius: 999px;
+  padding: 0.55rem 0.5rem 0.45rem;
+  font-weight: 800;
+  font-size: 0.9rem;
+  color: var(--texte);
+}
+.onglets button[aria-selected="true"] { background: var(--noir); color: var(--blanc); }
+
+/* Ton pixel, retrouvé */
+.jours .mien {
+  display: inline-block;
+  margin-top: 0.3rem;
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: var(--texte);
+  border-bottom: 3px solid var(--signal);
+}
+
+/* Le mois en calendrier */
+.mois[hidden] { display: none; }
+.bloc-mois + .bloc-mois { margin-top: 1.75rem; }
+.nom-mois { font-weight: 800; font-size: 1.1rem; margin-bottom: 0.6rem; }
+.semaine, .calendrier { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+.semaine span { font-size: 0.7rem; color: var(--texte-doux); text-align: center; padding-bottom: 0.2rem; }
+.calendrier .jour { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.calendrier canvas,
+.calendrier .case-vide {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 2px;
+  image-rendering: pixelated;
+}
+.calendrier .case-vide { background: #ecece8; }
+.calendrier .futur .case-vide { background: transparent; box-shadow: inset 0 0 0 1px #e2e2dd; }
+.calendrier .jour span { font-size: 0.68rem; color: var(--texte-doux); line-height: 1.2; }
+.calendrier .aujourdhui span { color: var(--texte); font-weight: 800; }
+.calendrier .aujourdhui canvas,
+.calendrier .aujourdhui .case-vide { outline: 2px solid var(--noir); outline-offset: 1px; }
+.calendrier .avec-moi span { background: var(--signal); color: var(--noir); border-radius: 2px; padding: 0 3px; font-weight: 800; }
+.legende-mois { display: flex; align-items: center; gap: 0.5rem; font-size: 0.8rem; color: var(--texte-doux); margin-top: 1.25rem; }
+.pastille-moi { width: 14px; height: 10px; background: var(--signal); border-radius: 2px; }
+.vue[data-vue="jours"] .mois { margin-bottom: 1.5rem; }
+.jours[hidden] { display: none; }
