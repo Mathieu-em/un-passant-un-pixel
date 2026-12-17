@@ -12,11 +12,9 @@ export default async function handler(req, res) {
   try {
     if (req.method === 'GET') {
       const depuis = Math.max(0, parseInt(req.query.depuis, 10) || 0);
-      const [total, pixels] = await commandes([
-        ['LLEN', cle],
-        ['LRANGE', cle, String(depuis), '-1'],
-      ]);
-      return res.status(200).json({ jour, total, depuis, pixels });
+      // Une seule commande par appel, pour ménager le quota gratuit d'Upstash
+      const [pixels] = await commandes([['LRANGE', cle, String(depuis), '-1']]);
+      return res.status(200).json({ jour, total: depuis + pixels.length, depuis, pixels });
     }
 
     if (req.method === 'POST') {

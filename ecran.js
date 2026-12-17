@@ -1,6 +1,6 @@
 // =============================================================
 //  L'écran public : affiche les pixels du jour et se met à jour
-//  toutes les 2 secondes en demandant les nouveaux pixels au serveur.
+//  toutes les 2,5 secondes en demandant les nouveaux pixels au serveur.
 // =============================================================
 
 const canvas = document.getElementById('grille');
@@ -74,9 +74,6 @@ async function actualiser() {
     if (data.depuis === pixels.length && data.pixels.length) {
       pixels.push(...data.pixels);
       afficher(data.pixels.length);
-    } else if (data.total < pixels.length) {
-      pixels = [];
-      return actualiser();
     }
 
     etat.textContent = '';
@@ -102,6 +99,8 @@ dessinerQR();
 majDate();
 afficher(0);
 actualiser();
-setInterval(actualiser, 2000);
+// Toutes les 2,5 s, et seulement quand l'onglet est affiché (quota gratuit d'Upstash)
+setInterval(() => { if (!document.hidden) actualiser(); }, 2500);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) actualiser(); });
 setInterval(majDate, 20000);
 addEventListener('resize', () => afficher(0));
