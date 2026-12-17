@@ -1,6 +1,7 @@
 // GET  /api/pixels?depuis=N  → les pixels du jour à partir du n° N
 // POST /api/pixels {couleur} → pose un pixel, renvoie son numéro
 import { commandes, jourParis, COULEURS, MAX_PIXELS_PAR_JOUR, baseConnectee, pasDeBase } from '../lib/redis.js';
+import { publier } from '../lib/temps-reel.js';
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
@@ -33,6 +34,8 @@ export default async function handler(req, res) {
         ['RPUSH', cle, couleur],
         ['SADD', 'jours', jour],
       ]);
+      // Prévient l'écran en temps réel (WebSocket via Ably)
+      await publier('pixel', { jour, numero, couleur });
       return res.status(201).json({ jour, numero });
     }
 

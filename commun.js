@@ -74,3 +74,31 @@ function dessiner(canvas, pixels, options = {}) {
 const rang = (n) => (n === 1 ? '1<sup>re</sup>' : `${n}<sup>e</sup>`);
 
 const avecMajuscule = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+
+// ---------- Temps réel (WebSocket via Ably) ----------
+// Se connecte au canal « ecran » et appelle surMessage(nom, données)
+// à chaque événement : « pixel », « lot » ou « remise-a-zero ».
+// surEtat reçoit l'état de la connexion : « connected », « disconnected »…
+// ou « indisponible » si le temps réel n'est pas configuré.
+// Renvoie le client (pour pouvoir le fermer), ou null.
+async function ecouterTempsReel(surMessage, surEtat) {
+  const adresseJeton = new URL('api/temps-reel', location.href).href;
+  if (typeof Ably === 'undefined') { surEtat('indisponible'); return null; }
+  try {
+    // On vérifie d'abord que le serveur sait fournir un jeton
+    const essai = await fetch(adresseJeton, { cache: 'no-store' });
+    if (!essai.ok) { surEtat('indisponible'); return null; }
+  } catch (e) {
+    surEtat('indisponible');
+    return null;
+  }
+
+  const client = new Ably.Realtime({ authUrl: adresseJeton, logLevel: 1 });
+  client.connection.on((changement) => surEtat(changement.current));
+  client.channels.get('ecran').subscribe((message) => {
+    let donnees = message.data;
+    try { donnees = JSON.parse(message.data); } catch (e) { /* déjà un objet */ }
+    surMessage(message.name, donnees);
+  });
+  return client;
+}

@@ -17,6 +17,7 @@ const memoire = {
 // ---------- Navigation ----------
 function afficher(nom) {
   document.querySelectorAll('.vue').forEach((v) => { v.hidden = v.dataset.vue !== nom; });
+  if (nom === 'fin' && typeof couperTempsReel === 'function') couperTempsReel();
   if (nom === 'couleur') majApercu();
   if (nom === 'jours') chargerJours();
   window.scrollTo(0, 0);
@@ -58,16 +59,50 @@ async function demarrer() {
       return;
     }
 
-    const prochain = pixels.length + 1;
-    const plaque = document.getElementById('plaque-num');
-    plaque.textContent = prochain;
-    plaque.parentElement.classList.toggle('longue', prochain >= 100);
-    document.getElementById('rang').innerHTML = rang(prochain);
+    majNumero();
     afficher('accueil');
+    brancherTempsReel();
   } catch (e) {
     document.getElementById('message-erreur').textContent = e.message;
     afficher('erreur');
   }
+}
+
+function majNumero() {
+  const prochain = pixels.length + 1;
+  const plaque = document.getElementById('plaque-num');
+  plaque.textContent = prochain;
+  plaque.parentElement.classList.toggle('longue', prochain >= 100);
+  document.getElementById('rang').innerHTML = rang(prochain);
+}
+
+// ---------- Temps réel : l'aperçu bouge si d'autres posent en même temps ----------
+let client = null;
+let dejaPose = false;
+
+async function brancherTempsReel() {
+  if (client) return;
+  client = await ecouterTempsReel(async (nom, d) => {
+    if (nom === 'pixel' && d && d.jour === jour && d.numero === pixels.length + 1) {
+      pixels.push(d.couleur);
+    } else if (nom !== 'pixel' || !d || d.jour !== jour || d.numero > pixels.length + 1) {
+      try {
+        const data = await api('api/pixels');
+        pixels = data.pixels;
+        jour = data.jour;
+      } catch (e) { return; }
+    } else {
+      return;
+    }
+    if (dejaPose) return;
+    majNumero();
+    if (!document.querySelector('[data-vue="couleur"]').hidden) majApercu();
+  }, () => {});
+}
+
+// Quand le passant a fini, on coupe la connexion
+function couperTempsReel() {
+  if (client) { client.close(); client = null; }
 }
 
 // ---------- Nuancier ----------
@@ -108,7 +143,8 @@ btnPoser.addEventListener('click', async () => {
       body: JSON.stringify({ couleur: choix.hex }),
     });
     memoire.ecrire(`pose:${data.jour}`, { numero: data.numero, couleur: choix.hex });
-    pixels.push(choix.hex);
+    dejaPose = true;
+    if (pixels.length < data.numero) pixels.push(choix.hex);
     montrerPose(data.numero, choix.hex, false);
   } catch (e) {
     erreurPose.textContent = e.message;

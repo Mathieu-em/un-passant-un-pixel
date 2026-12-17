@@ -1,6 +1,8 @@
 // =============================================================
-//  L'écran public : affiche les pixels du jour et demande les
-//  nouveaux au serveur toutes les 2,5 secondes.
+//  L'écran public : affiche les pixels du jour.
+//  Les nouveaux pixels arrivent en temps réel par WebSocket (Ably).
+//  Si le temps réel n'est pas disponible, l'écran demande les
+//  nouveaux pixels au serveur toutes les 2,5 secondes.
 //  Chaque nouveau pixel « prend l'écran » quelques secondes :
 //  tout l'écran se remplit de sa couleur avec son numéro,
 //  puis se rétracte jusqu'à sa case dans la grille.
@@ -151,6 +153,7 @@ async function jouerFile() {
 
 // ---------- Mise à jour depuis le serveur ----------
 async function actualiser() {
+  derniereVerification = Date.now();
   try {
     const rep = await fetch(`api/pixels?depuis=${pixels.length}`, { cache: 'no-store' });
     const data = await rep.json();
@@ -187,6 +190,46 @@ async function actualiser() {
   }
 }
 
+// ---------- Temps réel ----------
+let enDirect = false;
+let derniereVerification = 0;
+const indicateur = document.getElementById('direct');
+
+function surEtat(etatConnexion) {
+  enDirect = etatConnexion === 'connected';
+  indicateur.classList.toggle('actif', enDirect);
+  indicateur.textContent = enDirect
+    ? 'En direct'
+    : etatConnexion === 'indisponible'
+      ? 'Mise à jour toutes les 2,5 s'
+      : 'Reconnexion…';
+  // En revenant en ligne, on rattrape ce qui a pu être manqué
+  if (enDirect) actualiser();
+}
+
+function surMessage(nom, d) {
+  if (nom === 'remise-a-zero') {
+    jour = null;
+    pixels = [];
+    affiches = 0;
+    rendre();
+    actualiser();
+    return;
+  }
+  if (nom === 'lot' || !d || d.jour !== jour) {
+    actualiser();
+    return;
+  }
+  if (nom === 'pixel') {
+    if (d.numero === pixels.length + 1) {
+      pixels.push(d.couleur);
+      jouerFile();
+    } else if (d.numero > pixels.length + 1) {
+      actualiser(); // un message a été manqué : on reprend la liste
+    }
+  }
+}
+
 // ---------- Date et heure ----------
 function majDate() {
   const d = new Date();
@@ -200,8 +243,15 @@ dessinerQR();
 majDate();
 rendre();
 actualiser();
-// Toutes les 2,5 s, et seulement quand l'onglet est affiché (quota gratuit d'Upstash)
-setInterval(() => { if (!document.hidden) actualiser(); }, 2500);
+ecouterTempsReel(surMessage, surEtat);
+// Sans temps réel : toutes les 2,5 s. En direct : une simple vérification
+// toutes les 30 s, au cas où un message se serait perdu.
+// Jamais quand l'onglet est caché (quota gratuit d'Upstash).
+setInterval(() => {
+  if (document.hidden) return;
+  if (enDirect && Date.now() - derniereVerification < 30000) return;
+  actualiser();
+}, 2500);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) actualiser(); });
 setInterval(majDate, 20000);
 addEventListener('resize', () => { if (!enCours) rendre(); });

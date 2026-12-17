@@ -10,6 +10,7 @@
 //   supprimer-jour     { date }       efface un jour passé
 //   supprimer-simules  {}             efface tous les jours simulés (les vrais restent)
 import { commandes, jourParis, COULEURS, baseConnectee, pasDeBase } from '../lib/redis.js';
+import { publier } from '../lib/temps-reel.js';
 
 const auHasard = (n) => Array.from({ length: n }, () => COULEURS[Math.floor(Math.random() * COULEURS.length)]);
 const dateValide = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d || '');
@@ -50,7 +51,10 @@ export default async function handler(req, res) {
     switch (corps.action) {
       case 'ajouter': {
         const n = borne(corps.n, 1, 500);
-        const [total] = await commandes([['RPUSH', cleDuJour, ...auHasard(n)], ['SADD', 'jours', aujourdhui]]);
+        const couleurs = auHasard(n);
+        const [total] = await commandes([['RPUSH', cleDuJour, ...couleurs], ['SADD', 'jours', aujourdhui]]);
+        if (n === 1) await publier('pixel', { jour: aujourdhui, numero: total, couleur: couleurs[0] });
+        else await publier('lot', { jour: aujourdhui, total });
         return res.status(200).json({ message: `${n} passant${n > 1 ? 's' : ''} ajouté${n > 1 ? 's' : ''}. Total du jour : ${total}.` });
       }
 
@@ -86,6 +90,7 @@ export default async function handler(req, res) {
 
       case 'vider-aujourdhui': {
         await commandes([['DEL', cleDuJour], ['SREM', 'jours', aujourdhui]]);
+        await publier('remise-a-zero', { jour: aujourdhui });
         return res.status(200).json({ message: 'La journée d’aujourd’hui est vide.' });
       }
 
