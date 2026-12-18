@@ -132,12 +132,8 @@ function dessinerEcran(temps = performance.now()) {
   // Chaque passant qui choisit : sa case respire doucement avec un contour blanc
   enAttente.forEach((x, i) => {
     const dt = Math.max(0, temps - x.changeA);
-    const opacite = mouvementReduit ? 1 : 0.58 + 0.42 * (0.5 + 0.5 * Math.cos(dt / 260));
+    const opacite = mouvementReduit ? 1 : 0.72 + 0.28 * (0.5 + 0.5 * Math.cos(dt / 260));
     dessinerCase(canvas, visibles.length + i, tous.length, x.couleur, opacite, true);
-    if (!mouvementReduit && dt < 320) {
-      const flash = (1 - dt / 320) * 0.45;
-      dessinerCase(canvas, visibles.length + i, tous.length, '#ffffff', flash, false);
-    }
   });
 }
 

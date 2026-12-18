@@ -259,11 +259,8 @@ function majApercu(temps = performance.now()) {
     const avecVide = [...pixels, CASE_VIDE];
     dessiner(canvasApercu, avecVide);
     const dt = Math.max(0, temps - choixChangeA);
-    const opacite = 0.62 + 0.38 * (0.5 + 0.5 * Math.cos(dt / 260));
+    const opacite = 0.75 + 0.25 * (0.5 + 0.5 * Math.cos(dt / 260));
     dessinerCase(canvasApercu, pixels.length, avecVide.length, choix, opacite, true);
-    if (dt < 260) {
-      dessinerCase(canvasApercu, pixels.length, avecVide.length, '#ffffff', (1 - dt / 260) * 0.35, false);
-    }
   }
 }
 
