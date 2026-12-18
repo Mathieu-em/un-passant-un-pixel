@@ -276,18 +276,18 @@ function prendreLEcran(k) {
 
     const forme = voile.animate([
       { clipPath: 'circle(0% at 50% 50%)', transform: 'none', easing: 'cubic-bezier(.3,0,.1,1)' },
-      { clipPath: 'circle(75% at 50% 50%)', transform: 'none', offset: 0.2 },
-      { clipPath: 'circle(75% at 50% 50%)', transform: 'none', offset: 0.68, easing: 'cubic-bezier(.7,0,.25,1)' },
+      { clipPath: 'circle(75% at 50% 50%)', transform: 'none', offset: 0.14 },
+      { clipPath: 'circle(75% at 50% 50%)', transform: 'none', offset: 0.65, easing: 'cubic-bezier(.7,0,.25,1)' },
       { clipPath: 'circle(75% at 50% 50%)', transform: vers },
-    ], { duration: 3200, fill: 'forwards' });
+    ], { duration: 2200, fill: 'forwards' });
 
     document.querySelector('.voile-contenu').animate([
       { opacity: 0, transform: 'scale(0.92)' },
-      { opacity: 1, transform: 'none', offset: 0.22 },
-      { opacity: 1, transform: 'none', offset: 0.6 },
-      { opacity: 0, transform: 'none', offset: 0.68 },
+      { opacity: 1, transform: 'none', offset: 0.16 },
+      { opacity: 1, transform: 'none', offset: 0.56 },
+      { opacity: 0, transform: 'none', offset: 0.65 },
       { opacity: 0 },
-    ], { duration: 3200, fill: 'forwards' });
+    ], { duration: 2200, fill: 'forwards' });
 
     forme.onfinish = () => { finir(); forme.cancel(); };
   });

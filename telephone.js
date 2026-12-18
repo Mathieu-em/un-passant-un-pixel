@@ -241,20 +241,19 @@ btnPoser.addEventListener('click', async () => {
   btnPoser.disabled = true;
   btnPoser.textContent = 'Envoi à l’écran…';
   erreurPose.textContent = '';
-  arreterAnnonces(); // la case clignotante laisse la place au vrai pixel
   try {
     const data = await api('api/pixels', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ couleur: choix }),
     });
+    arreterAnnonces(); // la case en attente laisse la place au vrai pixel
     memoire.ecrire(`pose:${data.jour}`, { numero: data.numero, couleur: choix });
     dejaPose = true;
     if (pixels.length < data.numero) pixels.push(choix);
     montrerPose(data.numero, choix, false);
   } catch (e) {
     erreurPose.textContent = e.message;
-    commencerAnnonces();
   } finally {
     btnPoser.disabled = false;
     btnPoser.textContent = 'Poser mon pixel';

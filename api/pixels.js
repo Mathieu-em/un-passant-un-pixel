@@ -25,15 +25,14 @@ export default async function handler(req, res) {
         return res.status(400).json({ erreur: 'Cette couleur n’est pas valide.' });
       }
 
-      const [total] = await commandes([['LLEN', cle]]);
-      if (total >= MAX_PIXELS_PAR_JOUR) {
-        return res.status(409).json({ erreur: 'L’écran est complet pour aujourd’hui. Reviens demain.' });
-      }
-
       const [numero] = await commandes([
         ['RPUSH', cle, couleur],
         ['SADD', 'jours', jour],
       ]);
+      if (numero > MAX_PIXELS_PAR_JOUR) {
+        await commandes([['LTRIM', cle, '0', String(MAX_PIXELS_PAR_JOUR - 1)]]);
+        return res.status(409).json({ erreur: 'L’écran est complet pour aujourd’hui. Reviens demain.' });
+      }
       // Prévient l'écran en temps réel (WebSocket via Ably)
       await publier('pixel', { jour, numero, couleur });
       return res.status(201).json({ jour, numero });
