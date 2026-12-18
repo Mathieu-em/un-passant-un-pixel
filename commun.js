@@ -72,8 +72,8 @@ function dessiner(canvas, pixels, options = {}) {
 }
 
 // Remplit la case n° k d'une grille de « total » pixels, avec une opacité
-// (sert aux cases qui clignotent pendant qu'un passant choisit)
-function dessinerCase(canvas, k, total, couleur, opacite = 1) {
+// (sert à la case d'un passant qui choisit, entourée de blanc)
+function dessinerCase(canvas, k, total, couleur, opacite = 1, contour = false) {
   const ctx = canvas.getContext('2d');
   const n = cote(total);
   const c = canvas.width / n;
@@ -84,6 +84,12 @@ function dessinerCase(canvas, k, total, couleur, opacite = 1) {
   ctx.fillStyle = couleur;
   ctx.fillRect(x * c + joint, y * c + joint, c - joint * 2, c - joint * 2);
   ctx.globalAlpha = 1;
+  if (contour) {
+    const e = Math.max(2, Math.round(c * 0.1));
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = e;
+    ctx.strokeRect(x * c + joint + e / 2, y * c + joint + e / 2, c - joint * 2 - e, c - joint * 2 - e);
+  }
 }
 
 // « 1re personne », « 24e personne »

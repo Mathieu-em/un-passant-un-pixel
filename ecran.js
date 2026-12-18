@@ -48,23 +48,20 @@ function majCompteurs(nb) {
   document.getElementById('taille').textContent = nb ? `Grille de ${cote(nb)} × ${cote(nb)}` : '\u00a0';
 }
 
-// ---------- Les cases en attente : des passants en train de choisir ----------
+// ---------- Les passants en train de choisir ----------
 // id du téléphone → { couleur, vu } ; reçu en direct par WebSocket
 const apercus = new Map();
 const COULEURS_PERMISES = new Set(NUANCIER.map((t) => t.hex));
 let eclatValeur = 0;
 
-// Dessine l'écran : les pixels visibles, puis les cases qui clignotent
+// Dessine l'écran : les pixels visibles, puis les cases des passants qui choisissent
 function dessinerEcran() {
   const visibles = pixels.slice(0, affiches);
   const enAttente = [...apercus.values()];
   const tous = [...visibles, ...enAttente.map(() => CASE_VIDE)];
   dessiner(canvas, tous, { eclat: eclatValeur, eclatIndice: visibles.length - 1 });
-  if (enAttente.length) {
-    const t = performance.now() / 1000;
-    const opacite = mouvementReduit ? 0.7 : 0.3 + 0.7 * (0.5 + 0.5 * Math.sin((t * Math.PI * 2) / 1.2));
-    enAttente.forEach((a, i) => dessinerCase(canvas, visibles.length + i, tous.length, a.couleur, opacite));
-  }
+  // Chaque passant qui choisit : sa case, entourée de blanc, dans la couleur qu'il regarde
+  enAttente.forEach((x, i) => dessinerCase(canvas, visibles.length + i, tous.length, x.couleur, 1, true));
 }
 
 function majChoix() {
@@ -83,16 +80,6 @@ function nettoyerApercus() {
   if (change) { majChoix(); if (!enCours) dessinerEcran(); }
 }
 setInterval(nettoyerApercus, 4000);
-
-// Le clignotement : environ 20 images par seconde, seulement s'il y a des cases en attente
-let dernierTrace = 0;
-function boucleApercus(t) {
-  requestAnimationFrame(boucleApercus);
-  if (!apercus.size || enCours || t - dernierTrace < 50) return;
-  dernierTrace = t;
-  dessinerEcran();
-}
-requestAnimationFrame(boucleApercus);
 
 function surApercu(nom, d) {
   if (!d || typeof d.id !== 'string' || d.id.length > 40) return;
@@ -211,6 +198,7 @@ async function jouerFile() {
     rendre(true);
   }
   enCours = false;
+  majChoix();
 }
 
 // ---------- Mise à jour depuis le serveur ----------
