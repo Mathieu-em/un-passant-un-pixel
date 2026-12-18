@@ -189,10 +189,16 @@ function couleurMoyenne(pixels) {
 async function ecouterTempsReel(surMessage, surEtat, role = 'ecran') {
   const adresseJeton = new URL(`api/temps-reel?role=${role}`, location.href).href;
   if (typeof Ably === 'undefined') { surEtat('indisponible'); return null; }
+  let jetonInitial = null;
   try {
     // On vérifie d'abord que le serveur sait fournir un jeton
     const essai = await fetch(adresseJeton, { cache: 'no-store' });
-    if (!essai.ok) { surEtat('indisponible'); return null; }
+    const data = await essai.json().catch(() => ({}));
+    if (!essai.ok) {
+      surEtat('indisponible', data.erreur ? { message: data.erreur } : undefined);
+      return null;
+    }
+    jetonInitial = data;
   } catch (e) {
     surEtat('indisponible');
     return null;
@@ -200,6 +206,12 @@ async function ecouterTempsReel(surMessage, surEtat, role = 'ecran') {
 
   const client = new Ably.Realtime({
     authCallback: async (_params, callback) => {
+      if (jetonInitial) {
+        const j = jetonInitial;
+        jetonInitial = null;
+        callback(null, j);
+        return;
+      }
       try {
         const rep = await fetch(adresseJeton, { cache: 'no-store' });
         const data = await rep.json();

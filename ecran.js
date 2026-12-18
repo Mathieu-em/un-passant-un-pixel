@@ -373,7 +373,7 @@ function surEtat(etatConnexion, raison) {
   indicateur.textContent = enDirect
     ? 'En direct'
     : etatConnexion === 'indisponible'
-      ? 'Mise à jour toutes les 2,5 s'
+      ? `Mise à jour toutes les 2,5 s${detail}`
       : etatConnexion === 'failed'
         ? `Temps réel bloqué${detail}`
         : `Reconnexion…${detail}`;
