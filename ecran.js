@@ -364,14 +364,17 @@ let enDirect = false;
 let derniereVerification = 0;
 const indicateur = document.getElementById('direct');
 
-function surEtat(etatConnexion) {
+function surEtat(etatConnexion, raison) {
   enDirect = etatConnexion === 'connected';
   indicateur.classList.toggle('actif', enDirect);
+  const detail = !enDirect && raison && raison.message ? ` (${raison.message})` : '';
   indicateur.textContent = enDirect
     ? 'En direct'
     : etatConnexion === 'indisponible'
       ? 'Mise à jour toutes les 2,5 s'
-      : 'Reconnexion…';
+      : etatConnexion === 'failed'
+        ? `Temps réel bloqué${detail}`
+        : `Reconnexion…${detail}`;
   // En revenant en ligne, on rattrape ce qui a pu être manqué
   if (enDirect) actualiser();
 }

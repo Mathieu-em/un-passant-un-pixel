@@ -198,8 +198,8 @@ async function ecouterTempsReel(surMessage, surEtat, role = 'ecran') {
     return null;
   }
 
-  const client = new Ably.Realtime({ authUrl: adresseJeton, logLevel: 1 });
-  client.connection.on((changement) => surEtat(changement.current));
+  const client = new Ably.Realtime({ authUrl: adresseJeton, logLevel: 2 });
+  client.connection.on((changement) => surEtat(changement.current, changement.reason));
   const lire = (message) => {
     let donnees = message.data;
     try { donnees = JSON.parse(message.data); } catch (e) { /* déjà un objet */ }
