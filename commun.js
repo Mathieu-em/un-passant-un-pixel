@@ -159,19 +159,31 @@ function hexVersHsl(hex) {
   return { h: h * 60, s, l };
 }
 
-// Renvoie pour chaque indice k sa position cible dans le tableau trié en dégradé
+// Renvoie pour chaque indice k sa position cible (0..n-1) dans le dégradé :
+// d'abord les tons neutres (du clair au sombre), puis le spectre chromatique continu.
 function indicesDegrade(pixels) {
   const avecScore = pixels.map((hex, k) => {
-    const { h, s, l } = hexVersHsl(hex);
-    // Les gris/blancs/noirs (s < 0.12) sont placés au début selon leur clarté,
-    // puis les couleurs triées par teinte puis luminosité.
-    const score = s < 0.12 ? l : 2 + Math.floor(h / 10) * 10 + l;
+    const { r, g, b } = hexVersRgb(hex);
+    const chroma = (Math.max(r, g, b) - Math.min(r, g, b)) / 255;
+    const { h, l } = hexVersHsl(hex);
+    // Neutres (Craie, Sable, Ardoise, Charbon) en tête, du plus clair au plus foncé
+    const score = chroma < 0.2 ? -10 + (1 - l) : h + (1 - l) * 0.01;
     return { k, score };
   });
   avecScore.sort((a, b) => a.score - b.score);
   const cible = new Array(pixels.length);
   avecScore.forEach((item, pos) => { cible[item.k] = pos; });
   return cible;
+}
+
+// Ordre des cases en diagonale (de haut-gauche vers bas-droite) pour un dégradé continu
+function casesDiagonales(n) {
+  const cases = [];
+  for (let y = 0; y < n; y++) {
+    for (let x = 0; x < n; x++) cases.push({ x, y, d: x + y });
+  }
+  cases.sort((a, b) => a.d - b.d || a.y - b.y);
+  return cases;
 }
 
 function trierEnDegrade(pixels) {

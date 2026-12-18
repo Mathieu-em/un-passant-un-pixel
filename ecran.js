@@ -93,10 +93,10 @@ function dessinerDegradeAnime(visibles, p) {
   }
 
   const cibles = indicesDegrade(visibles);
+  const diag = casesDiagonales(n);
   for (let k = 0; k < visibles.length; k++) {
     const depart = position(k);
-    const idxCible = cibles[k];
-    const arrivee = { x: idxCible % n, y: Math.floor(idxCible / n) };
+    const arrivee = diag[cibles[k]];
     const x = depart.x + (arrivee.x - depart.x) * p;
     const y = depart.y + (arrivee.y - depart.y) * p;
     ctx.fillStyle = visibles[k];
@@ -378,6 +378,15 @@ function surEtat(etatConnexion, raison) {
 }
 
 function surMessage(nom, d) {
+  if (nom === 'apercu:pose' && d && d.jour === jour && EST_HEX.test(d.couleur || '')) {
+    if (d.numero === pixels.length + 1) {
+      pixels.push(d.couleur);
+      jouerFile();
+    } else if (d.numero > pixels.length + 1) {
+      actualiser();
+    }
+    return;
+  }
   if (nom.startsWith('apercu:')) return surApercu(nom, d);
   if (nom === 'remise-a-zero') {
     jour = null;

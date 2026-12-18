@@ -247,6 +247,7 @@ btnPoser.addEventListener('click', async () => {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ couleur: choix }),
     });
+    envoyer('pose', { jour: data.jour, numero: data.numero, couleur: choix });
     arreterAnnonces(); // la case en attente laisse la place au vrai pixel
     memoire.ecrire(`pose:${data.jour}`, { numero: data.numero, couleur: choix });
     dejaPose = true;
@@ -388,7 +389,27 @@ function rendreListe() {
     liste.appendChild(li);
     if (enDegrade) {
       const tries = trierEnDegrade(j.pixels);
-      dessiner(c, tries);
+      const n = cote(tries.length);
+      const diag = casesDiagonales(n);
+      const grille = new Array(n * n).fill(CASE_VIDE);
+      tries.forEach((hex, idx) => {
+        const { x, y } = diag[idx];
+        // dessiner() utilise position(k), donc on dessine directement les cases diagonales
+        grille[idx] = hex;
+      });
+      const ctx = c.getContext('2d');
+      const largeur = c.getBoundingClientRect().width || 160;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const cell = Math.max(1, Math.floor((largeur * dpr) / n));
+      c.width = c.height = cell * n;
+      const joint = cell >= 10 ? Math.min(6 * dpr, Math.max(1, Math.round(cell * 0.045))) : 0;
+      ctx.fillStyle = '#000';
+      ctx.fillRect(0, 0, c.width, c.height);
+      for (let i = 0; i < n * n; i++) {
+        const { x, y } = diag[i];
+        ctx.fillStyle = i < tries.length ? tries[i] : CASE_VIDE;
+        ctx.fillRect(x * cell + joint, y * cell + joint, cell - joint * 2, cell - joint * 2);
+      }
     } else {
       dessiner(c, j.pixels, moi ? { entoure: moi.numero - 1 } : {});
     }
