@@ -159,22 +159,25 @@ function hexVersHsl(hex) {
   return { h: h * 60, s, l };
 }
 
-// Renvoie pour chaque indice k sa position cible (0..n-1) dans le dégradé :
-// blancs/sables en tête, puis spectre chromatique continu (rouge → jaune → vert → bleu → violet),
-// puis tons très sombres/gris à la fin.
+// Ordre visuel exact pour le dégradé : clairs (Craie, Sable), spectre (Carmin → Rose), sombres (Ardoise, Charbon)
+const ORDRE_NUANCIER = new Map([
+  ['#f4f2eb', -2], ['#e8d6b3', -1],
+  ...NUANCIER.slice(0, 20).map((t, i) => [t.hex, i]),
+  ['#6e7885', 22], ['#262930', 23],
+]);
+
+// Renvoie pour chaque indice k sa position cible (0..n-1) dans le dégradé
 function indicesDegrade(pixels) {
   const avecScore = pixels.map((hex, k) => {
+    const connu = ORDRE_NUANCIER.get(hex);
+    if (connu !== undefined) return { k, score: connu };
     const { r, g, b } = hexVersRgb(hex);
     const chroma = (Math.max(r, g, b) - Math.min(r, g, b)) / 255;
     const { h, l } = hexVersHsl(hex);
     let score;
-    if (l > 0.78 && chroma < 0.25) {
-      score = -20 + (1 - l); // Craie, Sable tout au début (du plus clair au plus chaud)
-    } else if (l < 0.22 || chroma < 0.08) {
-      score = 400 + (1 - l); // Ardoise, Nuit, Charbon tout à la fin (du plus clair au plus sombre)
-    } else {
-      score = h + (1 - l) * 0.01; // Spectre continu 0°..360°
-    }
+    if (l > 0.78 && chroma < 0.25) score = -20 + (1 - l);
+    else if (l < 0.22 || chroma < 0.08) score = 400 + (1 - l);
+    else score = 100 + ((h + 15) % 360) + (1 - l) * 0.01;
     return { k, score };
   });
   avecScore.sort((a, b) => a.score - b.score);
@@ -197,6 +200,25 @@ function trierEnDegrade(pixels) {
   const res = new Array(pixels.length);
   pixels.forEach((hex, k) => { res[cible[k]] = hex; });
   return res;
+}
+
+function dessinerDegradeStatique(canvas, pixels) {
+  const tries = trierEnDegrade(pixels);
+  const n = cote(tries.length);
+  const diag = casesDiagonales(n);
+  const ctx = canvas.getContext('2d');
+  const largeur = canvas.getBoundingClientRect().width || 160;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const cell = Math.max(1, Math.floor((largeur * dpr) / n));
+  if (canvas.width !== cell * n) canvas.width = canvas.height = cell * n;
+  const joint = cell >= 10 ? Math.min(6 * dpr, Math.max(1, Math.round(cell * 0.045))) : 0;
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  for (let i = 0; i < n * n; i++) {
+    const { x, y } = diag[i];
+    ctx.fillStyle = i < tries.length ? tries[i] : CASE_VIDE;
+    ctx.fillRect(x * cell + joint, y * cell + joint, cell - joint * 2, cell - joint * 2);
+  }
 }
 
 function couleurMoyenne(pixels) {

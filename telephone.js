@@ -324,7 +324,7 @@ document.querySelectorAll('#filtre-degrade button').forEach((b) =>
     document.querySelectorAll('#filtre-degrade button').forEach((x) =>
       x.setAttribute('aria-pressed', x === b)
     );
-    rendreListe();
+    rendreHistorique();
   })
 );
 
@@ -350,12 +350,19 @@ function rendreHistorique() {
   if (!historique) return;
   const enListe = mode === 'liste';
   document.getElementById('jours').hidden = !enListe;
-  document.getElementById('filtre-degrade').hidden = !enListe;
+  document.getElementById('filtre-degrade').hidden = false;
   document.getElementById('mois').hidden = enListe;
   if (enListe) rendreListe(); else rendreMois();
 }
 
-// Jour par jour : un portrait par jour, avec son pixel entouré ou en dégradé + couleur résultante
+function dessinerCouleurUnie(canvas, hex) {
+  const ctx = canvas.getContext('2d');
+  canvas.width = canvas.height = 64;
+  ctx.fillStyle = hex;
+  ctx.fillRect(0, 0, 64, 64);
+}
+
+// Jour par jour : un portrait par jour (arrivée, dégradé ou couleur résultante)
 function rendreListe() {
   const liste = document.getElementById('jours');
   liste.innerHTML = '';
@@ -363,7 +370,6 @@ function rendreListe() {
     liste.innerHTML = '<li class="rien">Pas encore de portrait : celui d’aujourd’hui sera le premier, ce soir.</li>';
     return;
   }
-  const enDegrade = modeGrille === 'degrade';
   historique.forEach((j) => {
     const moi = memoire.lire(`pose:${j.date}`);
     const li = document.createElement('li');
@@ -376,10 +382,10 @@ function rendreListe() {
     if (moy) {
       const m = document.createElement('span');
       m.className = 'moyenne-jour';
-      m.innerHTML = `<i class="moyenne-pastille" style="background:${moy}"></i> Résultante : ${moy.toUpperCase()}`;
+      m.innerHTML = `<i class="moyenne-pastille" style="background:${moy}"></i> ${moy.toUpperCase()}`;
       texte.appendChild(m);
     }
-    if (moi && !enDegrade) {
+    if (moi && modeGrille === 'arrivee') {
       const marque = document.createElement('span');
       marque.className = 'mien';
       marque.textContent = `Ton pixel : n° ${moi.numero}`;
@@ -387,29 +393,10 @@ function rendreListe() {
     }
     li.append(c, texte);
     liste.appendChild(li);
-    if (enDegrade) {
-      const tries = trierEnDegrade(j.pixels);
-      const n = cote(tries.length);
-      const diag = casesDiagonales(n);
-      const grille = new Array(n * n).fill(CASE_VIDE);
-      tries.forEach((hex, idx) => {
-        const { x, y } = diag[idx];
-        // dessiner() utilise position(k), donc on dessine directement les cases diagonales
-        grille[idx] = hex;
-      });
-      const ctx = c.getContext('2d');
-      const largeur = c.getBoundingClientRect().width || 160;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const cell = Math.max(1, Math.floor((largeur * dpr) / n));
-      c.width = c.height = cell * n;
-      const joint = cell >= 10 ? Math.min(6 * dpr, Math.max(1, Math.round(cell * 0.045))) : 0;
-      ctx.fillStyle = '#000';
-      ctx.fillRect(0, 0, c.width, c.height);
-      for (let i = 0; i < n * n; i++) {
-        const { x, y } = diag[i];
-        ctx.fillStyle = i < tries.length ? tries[i] : CASE_VIDE;
-        ctx.fillRect(x * cell + joint, y * cell + joint, cell - joint * 2, cell - joint * 2);
-      }
+    if (modeGrille === 'degrade') {
+      dessinerDegradeStatique(c, j.pixels);
+    } else if (modeGrille === 'resultante' && moy) {
+      dessinerCouleurUnie(c, moy);
     } else {
       dessiner(c, j.pixels, moi ? { entoure: moi.numero - 1 } : {});
     }
@@ -456,7 +443,11 @@ function rendreMois() {
         cellule.appendChild(c);
         grille.appendChild(cellule);
         cellule.insertAdjacentHTML('beforeend', `<span>${d}</span>`);
-        requestAnimationFrame(() => dessiner(c, px));
+        requestAnimationFrame(() => {
+          if (modeGrille === 'degrade') dessinerDegradeStatique(c, px);
+          else if (modeGrille === 'resultante') dessinerCouleurUnie(c, couleurMoyenne(px) || CASE_VIDE);
+          else dessiner(c, px);
+        });
       } else {
         cellule.innerHTML = `<div class="case-vide"></div><span>${d}</span>`;
         grille.appendChild(cellule);

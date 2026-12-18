@@ -114,7 +114,7 @@ function dessinerEcran(temps = performance.now()) {
     if (degradeInfo.hidden) {
       const moy = couleurMoyenne(visibles);
       if (moy) {
-        degradeInfo.innerHTML = `<span class="degrade-pastille" style="background:${moy}"></span> Spectre du jour · ${moy.toUpperCase()}`;
+        degradeInfo.innerHTML = `<span class="degrade-pastille" style="background:${moy}"></span><span class="degrade-texte"><small>Couleur résultante du jour</small><span>${moy.toUpperCase()}</span></span>`;
         degradeInfo.hidden = false;
       }
     }
