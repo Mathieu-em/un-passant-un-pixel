@@ -2,20 +2,20 @@
 //  Code partagé par l'écran et le téléphone
 // =============================================================
 
-// Nuancier : 12 couleurs nommées (la même liste est vérifiée côté serveur)
+// Nuancier : 12 couleurs harmonisées (la même liste est vérifiée côté serveur)
 const NUANCIER = [
-  { nom: 'Brique',   hex: '#d2462f' },
-  { nom: 'Corail',   hex: '#ff7a59' },
-  { nom: 'Moutarde', hex: '#e8b21c' },
-  { nom: 'Citron',   hex: '#f4e85c' },
-  { nom: 'Sapin',    hex: '#1f6b4a' },
-  { nom: 'Menthe',   hex: '#7fd6b0' },
-  { nom: 'Lagon',    hex: '#1aa6b7' },
-  { nom: 'Ciel',     hex: '#8ec5ff' },
-  { nom: 'Outremer', hex: '#2b44c9' },
-  { nom: 'Prune',    hex: '#6e2f6b' },
-  { nom: 'Rose thé', hex: '#f3a6bf' },
-  { nom: 'Craie',    hex: '#f3f1ea' },
+  { nom: 'Craie',      hex: '#f2efe9' },
+  { nom: 'Sable',      hex: '#e6d5b8' },
+  { nom: 'Ocre',       hex: '#d99b26' },
+  { nom: 'Tangerine',  hex: '#e06d3b' },
+  { nom: 'Terracotta', hex: '#b84435' },
+  { nom: 'Bordeaux',   hex: '#6e232a' },
+  { nom: 'Sauge',      hex: '#8fa98f' },
+  { nom: 'Forêt',      hex: '#2d5a47' },
+  { nom: 'Lagon',      hex: '#2b7a88' },
+  { nom: 'Brume',      hex: '#7ea4b8' },
+  { nom: 'Cobalt',     hex: '#2b458f' },
+  { nom: 'Nuit',       hex: '#1d2645' },
 ];
 const CASE_VIDE = '#141414';
 
@@ -51,9 +51,16 @@ function dessiner(canvas, pixels, options = {}) {
 
   for (let k = 0; k < n * n; k++) {
     const { x, y } = position(k);
+    const estPose = k < pixels.length && pixels[k] !== CASE_VIDE;
+    if (options.temps && estPose) {
+      ctx.globalAlpha = 0.86 + 0.14 * (0.5 + 0.5 * Math.sin(options.temps / 1100 - (x + y) * 0.45));
+    } else {
+      ctx.globalAlpha = 1;
+    }
     ctx.fillStyle = k < pixels.length ? pixels[k] : CASE_VIDE;
     ctx.fillRect(x * c + joint, y * c + joint, c - joint * 2, c - joint * 2);
   }
+  ctx.globalAlpha = 1;
 
   if (options.entoure >= 0) {
     const { x, y } = position(options.entoure);

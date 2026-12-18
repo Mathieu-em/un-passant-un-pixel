@@ -60,7 +60,11 @@ function dessinerEcran(temps = performance.now()) {
   const visibles = pixels.slice(0, affiches);
   const enAttente = [...apercus.values()];
   const tous = [...visibles, ...enAttente.map(() => CASE_VIDE)];
-  dessiner(canvas, tous, { eclat: eclatValeur, eclatIndice: visibles.length - 1 });
+  dessiner(canvas, tous, {
+    eclat: eclatValeur,
+    eclatIndice: visibles.length - 1,
+    temps: mouvementReduit ? 0 : temps,
+  });
   // Chaque passant qui choisit : sa case respire doucement avec un contour blanc
   enAttente.forEach((x, i) => {
     const dt = Math.max(0, temps - x.changeA);
@@ -75,9 +79,9 @@ function dessinerEcran(temps = performance.now()) {
 
 function lancerAnimationApercus() {
   cancelAnimationFrame(animApercu);
-  if (mouvementReduit || enCours || apercus.size === 0 || document.hidden) return;
+  if (mouvementReduit || enCours || (apercus.size === 0 && affiches === 0) || document.hidden) return;
   const pas = (t) => {
-    if (enCours || apercus.size === 0 || document.hidden) {
+    if (enCours || (apercus.size === 0 && affiches === 0) || document.hidden) {
       animApercu = null;
       return;
     }
