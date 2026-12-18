@@ -7,6 +7,9 @@
 let pixels = [];
 let jour = null;
 let choix = NUANCIER[2];
+const mouvementReduit = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let animApercuTel = null;
+let choixChangeA = 0;
 
 const memoire = {
   lire(cle) { try { return JSON.parse(localStorage.getItem(cle)); } catch (e) { return null; } },
@@ -21,7 +24,14 @@ function afficher(nom) {
   if (typeof commencerAnnonces === 'function') {
     if (nom === 'couleur') commencerAnnonces(); else arreterAnnonces();
   }
-  if (nom === 'couleur') majApercu();
+  if (nom === 'couleur') {
+    choixChangeA = performance.now();
+    majApercu();
+    lancerApercuTel();
+  } else {
+    cancelAnimationFrame(animApercuTel);
+    animApercuTel = null;
+  }
   if (nom === 'jours') chargerJours();
   window.scrollTo(0, 0);
 }
@@ -135,8 +145,14 @@ function arreterAnnonces() {
 }
 
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) arreterAnnonces();
-  else if (!document.querySelector('[data-vue="couleur"]').hidden) commencerAnnonces();
+  if (document.hidden) {
+    arreterAnnonces();
+    cancelAnimationFrame(animApercuTel);
+    animApercuTel = null;
+  } else if (!document.querySelector('[data-vue="couleur"]').hidden) {
+    commencerAnnonces();
+    lancerApercuTel();
+  }
 });
 addEventListener('pagehide', arreterAnnonces);
 
@@ -157,6 +173,7 @@ NUANCIER.forEach((teinte) => {
   b.setAttribute('aria-checked', teinte === choix);
   b.addEventListener('click', () => {
     choix = teinte;
+    choixChangeA = performance.now();
     nuancier.querySelectorAll('button').forEach((x) => x.setAttribute('aria-checked', x === b));
     majApercu();
     annoncerChoix();
@@ -164,10 +181,36 @@ NUANCIER.forEach((teinte) => {
   nuancier.appendChild(b);
 });
 
-function majApercu() {
-  const avecMoi = [...pixels, choix.hex];
-  dessiner(document.getElementById('apercu'), avecMoi, { entoure: avecMoi.length - 1 });
+function majApercu(temps = performance.now()) {
+  const canvasApercu = document.getElementById('apercu');
+  if (mouvementReduit) {
+    const avecMoi = [...pixels, choix.hex];
+    dessiner(canvasApercu, avecMoi, { entoure: avecMoi.length - 1 });
+  } else {
+    const avecVide = [...pixels, CASE_VIDE];
+    dessiner(canvasApercu, avecVide);
+    const dt = Math.max(0, temps - choixChangeA);
+    const opacite = 0.62 + 0.38 * (0.5 + 0.5 * Math.cos(dt / 260));
+    dessinerCase(canvasApercu, pixels.length, avecVide.length, choix.hex, opacite, true);
+    if (dt < 260) {
+      dessinerCase(canvasApercu, pixels.length, avecVide.length, '#ffffff', (1 - dt / 260) * 0.35, false);
+    }
+  }
   document.getElementById('nom-couleur').textContent = choix.nom;
+}
+
+function lancerApercuTel() {
+  cancelAnimationFrame(animApercuTel);
+  if (mouvementReduit || document.hidden || document.querySelector('[data-vue="couleur"]').hidden) return;
+  const pas = (t) => {
+    if (document.hidden || document.querySelector('[data-vue="couleur"]').hidden) {
+      animApercuTel = null;
+      return;
+    }
+    majApercu(t);
+    animApercuTel = requestAnimationFrame(pas);
+  };
+  animApercuTel = requestAnimationFrame(pas);
 }
 
 // ---------- Poser son pixel ----------

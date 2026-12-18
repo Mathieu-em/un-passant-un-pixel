@@ -49,19 +49,42 @@ function majCompteurs(nb) {
 }
 
 // ---------- Les passants en train de choisir ----------
-// id du téléphone → { couleur, vu } ; reçu en direct par WebSocket
+// id du téléphone → { couleur, vu, changeA } ; reçu en direct par WebSocket
 const apercus = new Map();
 const COULEURS_PERMISES = new Set(NUANCIER.map((t) => t.hex));
 let eclatValeur = 0;
+let animApercu = null;
 
 // Dessine l'écran : les pixels visibles, puis les cases des passants qui choisissent
-function dessinerEcran() {
+function dessinerEcran(temps = performance.now()) {
   const visibles = pixels.slice(0, affiches);
   const enAttente = [...apercus.values()];
   const tous = [...visibles, ...enAttente.map(() => CASE_VIDE)];
   dessiner(canvas, tous, { eclat: eclatValeur, eclatIndice: visibles.length - 1 });
-  // Chaque passant qui choisit : sa case, entourée de blanc, dans la couleur qu'il regarde
-  enAttente.forEach((x, i) => dessinerCase(canvas, visibles.length + i, tous.length, x.couleur, 1, true));
+  // Chaque passant qui choisit : sa case respire doucement avec un contour blanc
+  enAttente.forEach((x, i) => {
+    const dt = Math.max(0, temps - x.changeA);
+    const opacite = mouvementReduit ? 1 : 0.58 + 0.42 * (0.5 + 0.5 * Math.cos(dt / 260));
+    dessinerCase(canvas, visibles.length + i, tous.length, x.couleur, opacite, true);
+    if (!mouvementReduit && dt < 320) {
+      const flash = (1 - dt / 320) * 0.45;
+      dessinerCase(canvas, visibles.length + i, tous.length, '#ffffff', flash, false);
+    }
+  });
+}
+
+function lancerAnimationApercus() {
+  cancelAnimationFrame(animApercu);
+  if (mouvementReduit || enCours || apercus.size === 0 || document.hidden) return;
+  const pas = (t) => {
+    if (enCours || apercus.size === 0 || document.hidden) {
+      animApercu = null;
+      return;
+    }
+    dessinerEcran(t);
+    animApercu = requestAnimationFrame(pas);
+  };
+  animApercu = requestAnimationFrame(pas);
 }
 
 function majChoix() {
@@ -77,39 +100,54 @@ function nettoyerApercus() {
   const limite = Date.now() - 20000;
   let change = false;
   for (const [id, a] of apercus) if (a.vu < limite) { apercus.delete(id); change = true; }
-  if (change) { majChoix(); if (!enCours) dessinerEcran(); }
+  if (change) {
+    majChoix();
+    if (!enCours) {
+      dessinerEcran();
+      if (apercus.size === 0) cancelAnimationFrame(animApercu);
+    }
+  }
 }
 setInterval(nettoyerApercus, 4000);
 
 function surApercu(nom, d) {
   if (!d || typeof d.id !== 'string' || d.id.length > 40) return;
   if (nom === 'apercu:choix' && COULEURS_PERMISES.has(d.couleur)) {
-    if (!apercus.has(d.id) && apercus.size >= 12) return; // garde-fou
-    apercus.set(d.id, { couleur: d.couleur, vu: Date.now() });
+    const precedent = apercus.get(d.id);
+    if (!precedent && apercus.size >= 12) return; // garde-fou
+    const changeA = !precedent || precedent.couleur !== d.couleur ? performance.now() : precedent.changeA;
+    apercus.set(d.id, { couleur: d.couleur, vu: Date.now(), changeA });
   } else if (nom === 'apercu:parti') {
     apercus.delete(d.id);
   } else {
     return;
   }
   majChoix();
-  if (!enCours) dessinerEcran();
+  if (!enCours) {
+    dessinerEcran();
+    if (apercus.size > 0) lancerAnimationApercus();
+    else cancelAnimationFrame(animApercu);
+  }
 }
 
 // Dessine les pixels visibles ; avecEclat : le dernier s'allume brièvement en blanc
 function rendre(avecEclat = false) {
   cancelAnimationFrame(eclat);
+  cancelAnimationFrame(animApercu);
   if (avecEclat && !mouvementReduit) {
     const debut = performance.now();
     const pas = (t) => {
       const p = Math.min(1, (t - debut) / 700);
       eclatValeur = 1 - p;
-      dessinerEcran();
+      dessinerEcran(t);
       if (p < 1) eclat = requestAnimationFrame(pas);
+      else lancerAnimationApercus();
     };
     eclat = requestAnimationFrame(pas);
   } else {
     eclatValeur = 0;
     dessinerEcran();
+    lancerAnimationApercus();
   }
   majCompteurs(affiches);
 }
@@ -199,6 +237,7 @@ async function jouerFile() {
   }
   enCours = false;
   majChoix();
+  lancerAnimationApercus();
 }
 
 // ---------- Mise à jour depuis le serveur ----------
@@ -303,6 +342,11 @@ setInterval(() => {
   if (enDirect && Date.now() - derniereVerification < 30000) return;
   actualiser();
 }, 2500);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) actualiser(); });
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) {
+    actualiser();
+    lancerAnimationApercus();
+  }
+});
 setInterval(majDate, 20000);
 addEventListener('resize', () => { if (!enCours) rendre(); });
