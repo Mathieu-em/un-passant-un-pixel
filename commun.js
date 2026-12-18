@@ -104,6 +104,82 @@ const rang = (n) => (n === 1 ? '1<sup>re</sup>' : `${n}<sup>e</sup>`);
 
 const avecMajuscule = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 
+// ---------- Outils couleur (sélecteur libre, dégradé, couleur résultante) ----------
+const EST_HEX = /^#[0-9a-f]{6}$/;
+
+function hexVersRgb(hex) {
+  const v = parseInt(hex.slice(1), 16);
+  return { r: (v >> 16) & 255, g: (v >> 8) & 255, b: v & 255 };
+}
+
+function rgbVersHex(r, g, b) {
+  const h = (n) => Math.max(0, Math.min(255, Math.round(n))).toString(16).padStart(2, '0');
+  return `#${h(r)}${h(g)}${h(b)}`;
+}
+
+// h in [0, 360), s in [0, 1], v in [0, 1] (HSV / HSB comme un sélecteur type Photoshop)
+function hsvVersHex(h, s, v) {
+  const c = v * s;
+  const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+  const m = v - c;
+  let r = 0, g = 0, b = 0;
+  if (h < 60) [r, g, b] = [c, x, 0];
+  else if (h < 120) [r, g, b] = [x, c, 0];
+  else if (h < 180) [r, g, b] = [0, c, x];
+  else if (h < 240) [r, g, b] = [0, x, c];
+  else if (h < 300) [r, g, b] = [x, 0, c];
+  else [r, g, b] = [c, 0, x];
+  return rgbVersHex((r + m) * 255, (g + m) * 255, (b + m) * 255);
+}
+
+function hexVersHsl(hex) {
+  const { r, g, b } = hexVersRgb(hex);
+  const rn = r / 255, gn = g / 255, bn = b / 255;
+  const max = Math.max(rn, gn, bn), min = Math.min(rn, gn, bn);
+  const l = (max + min) / 2;
+  if (max === min) return { h: 0, s: 0, l };
+  const d = max - min;
+  const s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+  let h = 0;
+  if (max === rn) h = (gn - bn) / d + (gn < bn ? 6 : 0);
+  else if (max === gn) h = (bn - rn) / d + 2;
+  else h = (rn - gn) / d + 4;
+  return { h: h * 60, s, l };
+}
+
+// Renvoie pour chaque indice k sa position cible dans le tableau trié en dégradé
+function indicesDegrade(pixels) {
+  const avecScore = pixels.map((hex, k) => {
+    const { h, s, l } = hexVersHsl(hex);
+    // Les gris/blancs/noirs (s < 0.12) sont placés au début selon leur clarté,
+    // puis les couleurs triées par teinte puis luminosité.
+    const score = s < 0.12 ? l : 2 + Math.floor(h / 10) * 10 + l;
+    return { k, score };
+  });
+  avecScore.sort((a, b) => a.score - b.score);
+  const cible = new Array(pixels.length);
+  avecScore.forEach((item, pos) => { cible[item.k] = pos; });
+  return cible;
+}
+
+function trierEnDegrade(pixels) {
+  const cible = indicesDegrade(pixels);
+  const res = new Array(pixels.length);
+  pixels.forEach((hex, k) => { res[cible[k]] = hex; });
+  return res;
+}
+
+function couleurMoyenne(pixels) {
+  if (!pixels.length) return null;
+  let r = 0, g = 0, b = 0;
+  for (const hex of pixels) {
+    const rgb = hexVersRgb(hex);
+    r += rgb.r; g += rgb.g; b += rgb.b;
+  }
+  const n = pixels.length;
+  return rgbVersHex(r / n, g / n, b / n);
+}
+
 // ---------- Temps réel (WebSocket via Ably) ----------
 // Se connecte au canal « ecran » et appelle surMessage(nom, données)
 // à chaque événement : « pixel », « lot » ou « remise-a-zero ».

@@ -38,9 +38,19 @@
     <section class="vue" data-vue="couleur" hidden>
       <p class="titre">Ta couleur</p>
       <canvas id="apercu" class="apercu" aria-label="Aperçu de l’écran avec ton pixel"></canvas>
-      <p class="aide">Ton pixel est entouré.</p>
-      <div id="nuancier" class="nuancier" role="radiogroup" aria-label="Couleurs"></div>
-      <p id="nom-couleur" class="nom-couleur" aria-live="polite"></p>
+      <p class="aide">Ton pixel est entouré — glisse pour choisir en direct.</p>
+
+      <div class="selecteur">
+        <div id="pad" class="pad" tabindex="0" role="application" aria-label="Nuance et luminosité">
+          <span id="pad-curseur" class="pad-curseur"></span>
+        </div>
+        <input id="teinte" class="teinte" type="range" min="0" max="359" value="28" aria-label="Teinte" />
+        <div class="couleur-choisie">
+          <span id="echantillon" class="echantillon" aria-hidden="true"></span>
+          <span id="nom-couleur" class="nom-couleur" aria-live="polite"></span>
+        </div>
+      </div>
+
       <button id="btn-poser" class="action" type="button">Poser mon pixel</button>
       <p id="erreur-pose" class="erreur-pose" role="alert"></p>
     </section>
@@ -51,7 +61,9 @@
       <p class="titre">Pixel n° <span id="num-pose">1</span> posé.</p>
       <p id="phrase-pose" class="phrase">Lève les yeux : il vient d’apparaître sur l’écran. Il y restera jusqu’à ce soir.</p>
       <div class="actions">
-        <button class="action" data-aller="jours" type="button">Voir les jours d’avant</button>
+        <button id="btn-degrade" class="action" type="button">Voir le dégradé sur l’écran</button>
+        <p id="etat-degrade" class="aide centre" aria-live="polite"></p>
+        <button class="action discrete" data-aller="jours" type="button">Voir les jours d’avant</button>
         <button class="action discrete" data-aller="fin" type="button">Terminer</button>
       </div>
     </section>
@@ -62,6 +74,10 @@
       <div class="onglets" role="tablist" aria-label="Affichage">
         <button type="button" role="tab" data-mode="liste" aria-selected="true">Jour par jour</button>
         <button type="button" role="tab" data-mode="mois" aria-selected="false">Le mois</button>
+      </div>
+      <div id="filtre-degrade" class="filtre-degrade">
+        <button type="button" data-vue-grille="arrivee" aria-pressed="true">Ordre d’arrivée</button>
+        <button type="button" data-vue-grille="degrade" aria-pressed="false">Dégradé</button>
       </div>
       <ul id="jours" class="jours"></ul>
       <div id="mois" class="mois" hidden></div>

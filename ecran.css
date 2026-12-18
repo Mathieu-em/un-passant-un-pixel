@@ -89,6 +89,24 @@ h1 {
 }
 .taille { color: var(--gris); font-size: clamp(0.9rem, 1.8vmin, 1.2rem); margin-top: 0.3em; }
 
+.degrade-info {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  margin-top: 0.6em;
+  font-weight: 800;
+  font-size: clamp(0.85rem, 1.7vmin, 1.15rem);
+  color: var(--blanc);
+}
+.degrade-info[hidden] { display: none; }
+.degrade-pastille {
+  width: 1em;
+  height: 1em;
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,0.3);
+  flex: none;
+}
+
 .choix {
   min-height: 1.4em;
   margin-top: 0.4em;

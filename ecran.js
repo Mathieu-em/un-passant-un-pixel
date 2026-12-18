@@ -48,16 +48,80 @@ function majCompteurs(nb) {
   document.getElementById('taille').textContent = nb ? `Grille de ${cote(nb)} × ${cote(nb)}` : '\u00a0';
 }
 
-// ---------- Les passants en train de choisir ----------
+// ---------- Les passants en train de choisir & mode dégradé ----------
 // id du téléphone → { couleur, vu, changeA } ; reçu en direct par WebSocket
 const apercus = new Map();
-const COULEURS_PERMISES = new Set(NUANCIER.map((t) => t.hex));
 let eclatValeur = 0;
 let animApercu = null;
+let degradeDebut = 0;
+const DUREE_DEGRADE = 8500;
+const DUREE_TRANSITION = 1100;
+const degradeInfo = document.getElementById('degrade-info');
 
-// Dessine l'écran : les pixels visibles, puis les cases des passants qui choisissent
+const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+
+function progressionDegrade(temps) {
+  if (!degradeDebut || affiches === 0) return 0;
+  const dt = temps - degradeDebut;
+  if (dt < 0 || dt >= DUREE_DEGRADE) {
+    degradeDebut = 0;
+    return 0;
+  }
+  if (mouvementReduit) return 1;
+  if (dt < DUREE_TRANSITION) return easeInOut(dt / DUREE_TRANSITION);
+  if (dt > DUREE_DEGRADE - DUREE_TRANSITION) return easeInOut((DUREE_DEGRADE - dt) / DUREE_TRANSITION);
+  return 1;
+}
+
+function dessinerDegradeAnime(visibles, p) {
+  const n = cote(visibles.length);
+  const ctx = canvas.getContext('2d');
+  const largeur = canvas.getBoundingClientRect().width || 300;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const c = Math.max(1, Math.floor((largeur * dpr) / n));
+  if (canvas.width !== c * n) canvas.width = canvas.height = c * n;
+  const joint = c >= 10 ? Math.min(6 * dpr, Math.max(1, Math.round(c * 0.045))) : 0;
+
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // Fond de grille discret pendant la transition
+  ctx.fillStyle = CASE_VIDE;
+  for (let k = 0; k < n * n; k++) {
+    const { x, y } = position(k);
+    ctx.fillRect(x * c + joint, y * c + joint, c - joint * 2, c - joint * 2);
+  }
+
+  const cibles = indicesDegrade(visibles);
+  for (let k = 0; k < visibles.length; k++) {
+    const depart = position(k);
+    const idxCible = cibles[k];
+    const arrivee = { x: idxCible % n, y: Math.floor(idxCible / n) };
+    const x = depart.x + (arrivee.x - depart.x) * p;
+    const y = depart.y + (arrivee.y - depart.y) * p;
+    ctx.fillStyle = visibles[k];
+    ctx.fillRect(x * c + joint, y * c + joint, c - joint * 2, c - joint * 2);
+  }
+}
+
+// Dessine l'écran : les pixels visibles (ou le dégradé temporaire), puis les aperçus en direct
 function dessinerEcran(temps = performance.now()) {
   const visibles = pixels.slice(0, affiches);
+  const pDegrade = progressionDegrade(temps);
+
+  if (pDegrade > 0) {
+    dessinerDegradeAnime(visibles, pDegrade);
+    if (degradeInfo.hidden) {
+      const moy = couleurMoyenne(visibles);
+      if (moy) {
+        degradeInfo.innerHTML = `<span class="degrade-pastille" style="background:${moy}"></span> Spectre du jour · ${moy.toUpperCase()}`;
+        degradeInfo.hidden = false;
+      }
+    }
+    return;
+  }
+  if (!degradeInfo.hidden) degradeInfo.hidden = true;
+
   const enAttente = [...apercus.values()];
   const tous = [...visibles, ...enAttente.map(() => CASE_VIDE)];
   dessiner(canvas, tous, {
@@ -79,9 +143,9 @@ function dessinerEcran(temps = performance.now()) {
 
 function lancerAnimationApercus() {
   cancelAnimationFrame(animApercu);
-  if (mouvementReduit || enCours || (apercus.size === 0 && affiches === 0) || document.hidden) return;
+  if (mouvementReduit || enCours || (apercus.size === 0 && affiches === 0 && !degradeDebut) || document.hidden) return;
   const pas = (t) => {
-    if (enCours || (apercus.size === 0 && affiches === 0) || document.hidden) {
+    if (enCours || (apercus.size === 0 && affiches === 0 && !degradeDebut) || document.hidden) {
       animApercu = null;
       return;
     }
@@ -116,7 +180,19 @@ setInterval(nettoyerApercus, 4000);
 
 function surApercu(nom, d) {
   if (!d || typeof d.id !== 'string' || d.id.length > 40) return;
-  if (nom === 'apercu:choix' && COULEURS_PERMISES.has(d.couleur)) {
+  if (nom === 'apercu:degrade') {
+    if (affiches > 0 && !enCours) {
+      degradeDebut = performance.now();
+      dessinerEcran(degradeDebut);
+      if (mouvementReduit) {
+        setTimeout(() => { degradeDebut = 0; dessinerEcran(); }, DUREE_DEGRADE);
+      } else {
+        lancerAnimationApercus();
+      }
+    }
+    return;
+  }
+  if (nom === 'apercu:choix' && typeof d.couleur === 'string' && EST_HEX.test(d.couleur)) {
     const precedent = apercus.get(d.id);
     if (!precedent && apercus.size >= 12) return; // garde-fou
     const changeA = !precedent || precedent.couleur !== d.couleur ? performance.now() : precedent.changeA;
@@ -129,7 +205,7 @@ function surApercu(nom, d) {
   majChoix();
   if (!enCours) {
     dessinerEcran();
-    if (apercus.size > 0) lancerAnimationApercus();
+    if (apercus.size > 0 || affiches > 0) lancerAnimationApercus();
     else cancelAnimationFrame(animApercu);
   }
 }
@@ -186,7 +262,7 @@ function prendreLEcran(k) {
     voile.style.background = couleur;
     voile.style.color = estClaire(couleur) ? '#000' : '#fff';
     document.getElementById('voile-num').textContent = `n° ${k + 1}`;
-    document.getElementById('voile-nom').textContent = teinte ? teinte.nom : '';
+    document.getElementById('voile-nom').textContent = teinte ? teinte.nom : couleur.toUpperCase();
     voile.hidden = false;
 
     const finir = () => { voile.hidden = true; fini(); };

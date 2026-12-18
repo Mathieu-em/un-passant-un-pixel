@@ -1,6 +1,6 @@
 // GET  /api/pixels?depuis=N  → les pixels du jour à partir du n° N
 // POST /api/pixels {couleur} → pose un pixel, renvoie son numéro
-import { commandes, jourParis, COULEURS, MAX_PIXELS_PAR_JOUR, baseConnectee, pasDeBase } from '../lib/redis.js';
+import { commandes, jourParis, estCouleurValide, MAX_PIXELS_PAR_JOUR, baseConnectee, pasDeBase } from '../lib/redis.js';
 import { publier } from '../lib/temps-reel.js';
 
 export default async function handler(req, res) {
@@ -21,8 +21,8 @@ export default async function handler(req, res) {
     if (req.method === 'POST') {
       const corps = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {};
       const couleur = String(corps.couleur || '').toLowerCase();
-      if (!COULEURS.includes(couleur)) {
-        return res.status(400).json({ erreur: 'Cette couleur ne fait pas partie du nuancier.' });
+      if (!estCouleurValide(couleur)) {
+        return res.status(400).json({ erreur: 'Cette couleur n’est pas valide.' });
       }
 
       const [total] = await commandes([['LLEN', cle]]);

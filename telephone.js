@@ -6,7 +6,10 @@
 
 let pixels = [];
 let jour = null;
-let choix = NUANCIER[2];
+let teinte = 28;
+let sat = 0.75;
+let lum = 0.88;
+let choix = hsvVersHex(teinte, sat, lum);
 const mouvementReduit = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let animApercuTel = null;
 let choixChangeA = 0;
@@ -69,6 +72,7 @@ async function demarrer() {
     const deja = memoire.lire(`pose:${jour}`);
     if (deja) {
       montrerPose(deja.numero, deja.couleur, true);
+      brancherTempsReel();
       return;
     }
 
@@ -129,7 +133,26 @@ function envoyer(nom, donnees) {
   } catch (e) { /* l'aperçu est facultatif */ }
 }
 
-function annoncerChoix() { if (battement) envoyer('choix', { couleur: choix.hex }); }
+let dernierEnvoiChoix = 0;
+let timerEnvoiChoix = null;
+
+function annoncerChoix(urgent = false) {
+  if (!battement) return;
+  const maintenant = Date.now();
+  const reste = 75 - (maintenant - dernierEnvoiChoix);
+  if (urgent || reste <= 0) {
+    clearTimeout(timerEnvoiChoix);
+    timerEnvoiChoix = null;
+    dernierEnvoiChoix = maintenant;
+    envoyer('choix', { couleur: choix });
+  } else if (!timerEnvoiChoix) {
+    timerEnvoiChoix = setTimeout(() => {
+      timerEnvoiChoix = null;
+      dernierEnvoiChoix = Date.now();
+      if (battement) envoyer('choix', { couleur: choix });
+    }, reste);
+  }
+}
 
 function commencerAnnonces() {
   clearInterval(battement);
@@ -162,41 +185,86 @@ function couperTempsReel() {
   if (client) { client.close(); client = null; }
 }
 
-// ---------- Nuancier ----------
-const nuancier = document.getElementById('nuancier');
-NUANCIER.forEach((teinte) => {
-  const b = document.createElement('button');
-  b.type = 'button';
-  b.style.background = teinte.hex;
-  b.setAttribute('role', 'radio');
-  b.setAttribute('aria-label', teinte.nom);
-  b.setAttribute('aria-checked', teinte === choix);
-  b.addEventListener('click', () => {
-    choix = teinte;
-    choixChangeA = performance.now();
-    nuancier.querySelectorAll('button').forEach((x) => x.setAttribute('aria-checked', x === b));
-    majApercu();
-    annoncerChoix();
-  });
-  nuancier.appendChild(b);
+// ---------- Sélecteur de couleur libre ----------
+const pad = document.getElementById('pad');
+const padCurseur = document.getElementById('pad-curseur');
+const sliderTeinte = document.getElementById('teinte');
+const echantillon = document.getElementById('echantillon');
+
+function majSelecteurUI() {
+  choix = hsvVersHex(teinte, sat, lum);
+  pad.style.background = `
+    linear-gradient(to top, #000, transparent),
+    linear-gradient(to right, #fff, transparent),
+    hsl(${teinte}, 100%, 50%)`;
+  padCurseur.style.left = `${sat * 100}%`;
+  padCurseur.style.top = `${(1 - lum) * 100}%`;
+  padCurseur.style.background = choix;
+  sliderTeinte.value = teinte;
+  echantillon.style.background = choix;
+  document.getElementById('nom-couleur').textContent = choix.toUpperCase();
+}
+
+function depuisPad(e) {
+  const r = pad.getBoundingClientRect();
+  sat = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+  lum = Math.max(0, Math.min(1, 1 - (e.clientY - r.top) / r.height));
+  choixChangeA = performance.now();
+  majSelecteurUI();
+  majApercu();
+  annoncerChoix(false);
+}
+
+let enGlissementPad = false;
+pad.addEventListener('pointerdown', (e) => {
+  enGlissementPad = true;
+  pad.setPointerCapture(e.pointerId);
+  depuisPad(e);
 });
+pad.addEventListener('pointermove', (e) => { if (enGlissementPad) depuisPad(e); });
+pad.addEventListener('pointerup', () => { enGlissementPad = false; annoncerChoix(true); });
+pad.addEventListener('pointercancel', () => { enGlissementPad = false; });
+
+pad.addEventListener('keydown', (e) => {
+  const step = 0.05;
+  if (e.key === 'ArrowRight') sat = Math.min(1, sat + step);
+  else if (e.key === 'ArrowLeft') sat = Math.max(0, sat - step);
+  else if (e.key === 'ArrowUp') lum = Math.min(1, lum + step);
+  else if (e.key === 'ArrowDown') lum = Math.max(0, lum - step);
+  else return;
+  e.preventDefault();
+  choixChangeA = performance.now();
+  majSelecteurUI();
+  majApercu();
+  annoncerChoix(true);
+});
+
+sliderTeinte.addEventListener('input', () => {
+  teinte = Number(sliderTeinte.value);
+  choixChangeA = performance.now();
+  majSelecteurUI();
+  majApercu();
+  annoncerChoix(false);
+});
+sliderTeinte.addEventListener('change', () => annoncerChoix(true));
+
+majSelecteurUI();
 
 function majApercu(temps = performance.now()) {
   const canvasApercu = document.getElementById('apercu');
   if (mouvementReduit) {
-    const avecMoi = [...pixels, choix.hex];
+    const avecMoi = [...pixels, choix];
     dessiner(canvasApercu, avecMoi, { entoure: avecMoi.length - 1 });
   } else {
     const avecVide = [...pixels, CASE_VIDE];
     dessiner(canvasApercu, avecVide);
     const dt = Math.max(0, temps - choixChangeA);
     const opacite = 0.62 + 0.38 * (0.5 + 0.5 * Math.cos(dt / 260));
-    dessinerCase(canvasApercu, pixels.length, avecVide.length, choix.hex, opacite, true);
+    dessinerCase(canvasApercu, pixels.length, avecVide.length, choix, opacite, true);
     if (dt < 260) {
       dessinerCase(canvasApercu, pixels.length, avecVide.length, '#ffffff', (1 - dt / 260) * 0.35, false);
     }
   }
-  document.getElementById('nom-couleur').textContent = choix.nom;
 }
 
 function lancerApercuTel() {
@@ -226,12 +294,12 @@ btnPoser.addEventListener('click', async () => {
     const data = await api('api/pixels', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ couleur: choix.hex }),
+      body: JSON.stringify({ couleur: choix }),
     });
-    memoire.ecrire(`pose:${data.jour}`, { numero: data.numero, couleur: choix.hex });
+    memoire.ecrire(`pose:${data.jour}`, { numero: data.numero, couleur: choix });
     dejaPose = true;
-    if (pixels.length < data.numero) pixels.push(choix.hex);
-    montrerPose(data.numero, choix.hex, false);
+    if (pixels.length < data.numero) pixels.push(choix);
+    montrerPose(data.numero, choix, false);
   } catch (e) {
     erreurPose.textContent = e.message;
     commencerAnnonces();
@@ -247,8 +315,35 @@ function montrerPose(numero, couleur, deja) {
   document.getElementById('phrase-pose').textContent = deja
     ? 'Tu as déjà posé ton pixel aujourd’hui. Il est sur l’écran jusqu’à ce soir. Reviens demain pour la prochaine image.'
     : 'Lève les yeux : il vient d’apparaître sur l’écran. Il y restera jusqu’à ce soir.';
+  document.getElementById('etat-degrade').textContent = '';
   afficher('pose');
 }
+
+const btnDegrade = document.getElementById('btn-degrade');
+const etatDegrade = document.getElementById('etat-degrade');
+let timerDegrade = null;
+
+btnDegrade.addEventListener('click', () => {
+  if (!client) {
+    etatDegrade.textContent = 'Connexion temps réel indisponible pour piloter l’écran.';
+    return;
+  }
+  envoyer('degrade', {});
+  btnDegrade.disabled = true;
+  let reste = 9;
+  etatDegrade.textContent = `Le dégradé s’affiche sur l’écran (${reste} s)…`;
+  clearInterval(timerDegrade);
+  timerDegrade = setInterval(() => {
+    reste -= 1;
+    if (reste <= 0) {
+      clearInterval(timerDegrade);
+      btnDegrade.disabled = false;
+      etatDegrade.textContent = '';
+    } else {
+      etatDegrade.textContent = `Le dégradé s’affiche sur l’écran (${reste} s)…`;
+    }
+  }, 1000);
+});
 
 // ---------- Les jours d'avant ----------
 // Chaque téléphone se souvient de ses propres pixels (clé « pose:AAAA-MM-JJ »),
@@ -259,6 +354,7 @@ const dateUTC = (j) => new Date(`${j}T12:00:00Z`);
 
 let historique = null; // jours reçus du serveur
 let mode = 'liste';
+let modeGrille = 'arrivee'; // 'arrivee' | 'degrade'
 
 document.querySelectorAll('.onglets button').forEach((b) =>
   b.addEventListener('click', () => {
@@ -267,6 +363,16 @@ document.querySelectorAll('.onglets button').forEach((b) =>
       x.setAttribute('aria-selected', x === b)
     );
     rendreHistorique();
+  })
+);
+
+document.querySelectorAll('#filtre-degrade button').forEach((b) =>
+  b.addEventListener('click', () => {
+    modeGrille = b.dataset.vueGrille;
+    document.querySelectorAll('#filtre-degrade button').forEach((x) =>
+      x.setAttribute('aria-pressed', x === b)
+    );
+    rendreListe();
   })
 );
 
@@ -292,11 +398,12 @@ function rendreHistorique() {
   if (!historique) return;
   const enListe = mode === 'liste';
   document.getElementById('jours').hidden = !enListe;
+  document.getElementById('filtre-degrade').hidden = !enListe;
   document.getElementById('mois').hidden = enListe;
   if (enListe) rendreListe(); else rendreMois();
 }
 
-// Jour par jour : un portrait par jour, avec son pixel entouré
+// Jour par jour : un portrait par jour, avec son pixel entouré ou en dégradé + couleur résultante
 function rendreListe() {
   const liste = document.getElementById('jours');
   liste.innerHTML = '';
@@ -304,15 +411,23 @@ function rendreListe() {
     liste.innerHTML = '<li class="rien">Pas encore de portrait : celui d’aujourd’hui sera le premier, ce soir.</li>';
     return;
   }
+  const enDegrade = modeGrille === 'degrade';
   historique.forEach((j) => {
     const moi = memoire.lire(`pose:${j.date}`);
     const li = document.createElement('li');
     const c = document.createElement('canvas');
     const texte = document.createElement('div');
     const n = j.pixels.length;
+    const moy = couleurMoyenne(j.pixels);
     texte.innerHTML = `<strong>${avecMajuscule(formatJour.format(dateUTC(j.date)))}</strong>
       <span>${n} passant${n > 1 ? 's' : ''}</span>`;
-    if (moi) {
+    if (moy) {
+      const m = document.createElement('span');
+      m.className = 'moyenne-jour';
+      m.innerHTML = `<i class="moyenne-pastille" style="background:${moy}"></i> Résultante : ${moy.toUpperCase()}`;
+      texte.appendChild(m);
+    }
+    if (moi && !enDegrade) {
       const marque = document.createElement('span');
       marque.className = 'mien';
       marque.textContent = `Ton pixel : n° ${moi.numero}`;
@@ -320,7 +435,12 @@ function rendreListe() {
     }
     li.append(c, texte);
     liste.appendChild(li);
-    dessiner(c, j.pixels, moi ? { entoure: moi.numero - 1 } : {});
+    if (enDegrade) {
+      const tries = trierEnDegrade(j.pixels);
+      dessiner(c, tries);
+    } else {
+      dessiner(c, j.pixels, moi ? { entoure: moi.numero - 1 } : {});
+    }
   });
 }
 
