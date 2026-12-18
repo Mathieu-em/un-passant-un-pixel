@@ -160,14 +160,21 @@ function hexVersHsl(hex) {
 }
 
 // Renvoie pour chaque indice k sa position cible (0..n-1) dans le dégradé :
-// d'abord les tons neutres (du clair au sombre), puis le spectre chromatique continu.
+// blancs/sables en tête, puis spectre chromatique continu (rouge → jaune → vert → bleu → violet),
+// puis tons très sombres/gris à la fin.
 function indicesDegrade(pixels) {
   const avecScore = pixels.map((hex, k) => {
     const { r, g, b } = hexVersRgb(hex);
     const chroma = (Math.max(r, g, b) - Math.min(r, g, b)) / 255;
     const { h, l } = hexVersHsl(hex);
-    // Neutres (Craie, Sable, Ardoise, Charbon) en tête, du plus clair au plus foncé
-    const score = chroma < 0.2 ? -10 + (1 - l) : h + (1 - l) * 0.01;
+    let score;
+    if (l > 0.78 && chroma < 0.25) {
+      score = -20 + (1 - l); // Craie, Sable tout au début (du plus clair au plus chaud)
+    } else if (l < 0.22 || chroma < 0.08) {
+      score = 400 + (1 - l); // Ardoise, Nuit, Charbon tout à la fin (du plus clair au plus sombre)
+    } else {
+      score = h + (1 - l) * 0.01; // Spectre continu 0°..360°
+    }
     return { k, score };
   });
   avecScore.sort((a, b) => a.score - b.score);

@@ -250,9 +250,9 @@ function prendreLEcran(k) {
     const couleur = pixels[k];
     const teinte = NUANCIER.find((t) => t.hex === couleur);
 
-    // La grille s'agrandit d'abord : la case du nouveau pixel attend, vide
+    // La grille affiche tout de suite le nouveau pixel dans sa case pendant la prise d'écran
     const total = k + 1 + apercus.size;
-    dessiner(canvas, [...pixels.slice(0, k), ...Array(1 + apercus.size).fill(CASE_VIDE)]);
+    dessiner(canvas, [...pixels.slice(0, k + 1), ...Array(apercus.size).fill(CASE_VIDE)]);
     majCompteurs(k + 1);
 
     voile.style.background = couleur;
@@ -275,11 +275,11 @@ function prendreLEcran(k) {
     const vers = `translate(${cible.left}px, ${cible.top}px) scale(${sx}, ${sy})`;
 
     const forme = voile.animate([
-      { clipPath: 'circle(0% at 50% 50%)', transform: 'none', easing: 'cubic-bezier(.3,0,.1,1)' },
+      { clipPath: 'circle(15% at 50% 50%)', transform: 'none', easing: 'cubic-bezier(.3,0,.1,1)' },
       { clipPath: 'circle(75% at 50% 50%)', transform: 'none', offset: 0.14 },
       { clipPath: 'circle(75% at 50% 50%)', transform: 'none', offset: 0.65, easing: 'cubic-bezier(.7,0,.25,1)' },
       { clipPath: 'circle(75% at 50% 50%)', transform: vers },
-    ], { duration: 2200, fill: 'forwards' });
+    ], { duration: 1800, fill: 'forwards' });
 
     document.querySelector('.voile-contenu').animate([
       { opacity: 0, transform: 'scale(0.92)' },
@@ -287,7 +287,7 @@ function prendreLEcran(k) {
       { opacity: 1, transform: 'none', offset: 0.56 },
       { opacity: 0, transform: 'none', offset: 0.65 },
       { opacity: 0 },
-    ], { duration: 2200, fill: 'forwards' });
+    ], { duration: 1800, fill: 'forwards' });
 
     forme.onfinish = () => { finir(); forme.cancel(); };
   });
@@ -379,6 +379,7 @@ function surEtat(etatConnexion, raison) {
 
 function surMessage(nom, d) {
   if (nom === 'apercu:pose' && d && d.jour === jour && EST_HEX.test(d.couleur || '')) {
+    if (d.id) { apercus.delete(d.id); majChoix(); }
     if (d.numero === pixels.length + 1) {
       pixels.push(d.couleur);
       jouerFile();
