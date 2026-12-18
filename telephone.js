@@ -6,10 +6,8 @@
 
 let pixels = [];
 let jour = null;
-let teinte = 28;
-let sat = 0.75;
-let lum = 0.88;
-let choix = hsvVersHex(teinte, sat, lum);
+let teinteChoisie = NUANCIER[2];
+let choix = teinteChoisie.hex;
 const mouvementReduit = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let animApercuTel = null;
 let choixChangeA = 0;
@@ -185,70 +183,27 @@ function couperTempsReel() {
   if (client) { client.close(); client = null; }
 }
 
-// ---------- Sélecteur de couleur libre ----------
-const pad = document.getElementById('pad');
-const padCurseur = document.getElementById('pad-curseur');
-const sliderTeinte = document.getElementById('teinte');
-const echantillon = document.getElementById('echantillon');
-
-function majSelecteurUI() {
-  choix = hsvVersHex(teinte, sat, lum);
-  pad.style.background = `
-    linear-gradient(to top, #000, transparent),
-    linear-gradient(to right, #fff, transparent),
-    hsl(${teinte}, 100%, 50%)`;
-  padCurseur.style.left = `${sat * 100}%`;
-  padCurseur.style.top = `${(1 - lum) * 100}%`;
-  padCurseur.style.background = choix;
-  sliderTeinte.value = teinte;
-  echantillon.style.background = choix;
-  document.getElementById('nom-couleur').textContent = choix.toUpperCase();
-}
-
-function depuisPad(e) {
-  const r = pad.getBoundingClientRect();
-  sat = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
-  lum = Math.max(0, Math.min(1, 1 - (e.clientY - r.top) / r.height));
-  choixChangeA = performance.now();
-  majSelecteurUI();
-  majApercu();
-  annoncerChoix(false);
-}
-
-let enGlissementPad = false;
-pad.addEventListener('pointerdown', (e) => {
-  enGlissementPad = true;
-  pad.setPointerCapture(e.pointerId);
-  depuisPad(e);
+// ---------- Nuancier : 24 carreaux façon mosaïque de rue ----------
+const nuancier = document.getElementById('nuancier');
+NUANCIER.forEach((teinte) => {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.style.background = teinte.hex;
+  b.setAttribute('role', 'radio');
+  b.setAttribute('aria-label', teinte.nom);
+  b.setAttribute('aria-checked', teinte === teinteChoisie);
+  b.addEventListener('click', () => {
+    teinteChoisie = teinte;
+    choix = teinte.hex;
+    choixChangeA = performance.now();
+    nuancier.querySelectorAll('button').forEach((x) => x.setAttribute('aria-checked', x === b));
+    document.getElementById('nom-couleur').textContent = teinte.nom;
+    majApercu();
+    annoncerChoix(true);
+  });
+  nuancier.appendChild(b);
 });
-pad.addEventListener('pointermove', (e) => { if (enGlissementPad) depuisPad(e); });
-pad.addEventListener('pointerup', () => { enGlissementPad = false; annoncerChoix(true); });
-pad.addEventListener('pointercancel', () => { enGlissementPad = false; });
-
-pad.addEventListener('keydown', (e) => {
-  const step = 0.05;
-  if (e.key === 'ArrowRight') sat = Math.min(1, sat + step);
-  else if (e.key === 'ArrowLeft') sat = Math.max(0, sat - step);
-  else if (e.key === 'ArrowUp') lum = Math.min(1, lum + step);
-  else if (e.key === 'ArrowDown') lum = Math.max(0, lum - step);
-  else return;
-  e.preventDefault();
-  choixChangeA = performance.now();
-  majSelecteurUI();
-  majApercu();
-  annoncerChoix(true);
-});
-
-sliderTeinte.addEventListener('input', () => {
-  teinte = Number(sliderTeinte.value);
-  choixChangeA = performance.now();
-  majSelecteurUI();
-  majApercu();
-  annoncerChoix(false);
-});
-sliderTeinte.addEventListener('change', () => annoncerChoix(true));
-
-majSelecteurUI();
+document.getElementById('nom-couleur').textContent = teinteChoisie.nom;
 
 function majApercu(temps = performance.now()) {
   const canvasApercu = document.getElementById('apercu');

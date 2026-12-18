@@ -2,20 +2,32 @@
 //  Code partagé par l'écran et le téléphone
 // =============================================================
 
-// Nuancier : 12 couleurs harmonisées (la même liste est vérifiée côté serveur)
+// Nuancier : 24 carreaux façon mosaïque de rue
 const NUANCIER = [
-  { nom: 'Craie',      hex: '#f2efe9' },
-  { nom: 'Sable',      hex: '#e6d5b8' },
-  { nom: 'Ocre',       hex: '#d99b26' },
-  { nom: 'Tangerine',  hex: '#e06d3b' },
-  { nom: 'Terracotta', hex: '#b84435' },
-  { nom: 'Bordeaux',   hex: '#6e232a' },
-  { nom: 'Sauge',      hex: '#8fa98f' },
-  { nom: 'Forêt',      hex: '#2d5a47' },
-  { nom: 'Lagon',      hex: '#2b7a88' },
-  { nom: 'Brume',      hex: '#7ea4b8' },
-  { nom: 'Cobalt',     hex: '#2b458f' },
-  { nom: 'Nuit',       hex: '#1d2645' },
+  { nom: 'Carmin',    hex: '#b81d24' },
+  { nom: 'Vermillon', hex: '#e63928' },
+  { nom: 'Corail',    hex: '#ff6b52' },
+  { nom: 'Mandarine', hex: '#f27d16' },
+  { nom: 'Ocre',      hex: '#e8a81c' },
+  { nom: 'Citron',    hex: '#f5dc33' },
+  { nom: 'Anis',      hex: '#9be043' },
+  { nom: 'Pomme',     hex: '#39b54a' },
+  { nom: 'Émeraude',  hex: '#1b7a48' },
+  { nom: 'Menthe',    hex: '#5ed4a8' },
+  { nom: 'Turquoise', hex: '#17b2b8' },
+  { nom: 'Pétrole',   hex: '#145b73' },
+  { nom: 'Ciel',      hex: '#6ec1f5' },
+  { nom: 'Azur',      hex: '#1e88e5' },
+  { nom: 'Cobalt',    hex: '#2442c7' },
+  { nom: 'Outremer',  hex: '#19236b' },
+  { nom: 'Indigo',    hex: '#5a2ea6' },
+  { nom: 'Lavande',   hex: '#9b72cf' },
+  { nom: 'Magenta',   hex: '#d63384' },
+  { nom: 'Rose',      hex: '#f48fb1' },
+  { nom: 'Sable',     hex: '#e8d6b3' },
+  { nom: 'Craie',     hex: '#f4f2eb' },
+  { nom: 'Ardoise',   hex: '#6e7885' },
+  { nom: 'Charbon',   hex: '#262930' },
 ];
 const CASE_VIDE = '#141414';
 
