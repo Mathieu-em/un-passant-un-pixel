@@ -183,13 +183,12 @@ function indicesDegrade(pixels) {
   return cible;
 }
 
-// Ordre des cases en diagonale (de haut-gauche vers bas-droite) pour un dégradé continu
+// Ordre linéaire de haut en bas (bandes horizontales) pour un dégradé lisible
 function casesDiagonales(n) {
   const cases = [];
   for (let y = 0; y < n; y++) {
-    for (let x = 0; x < n; x++) cases.push({ x, y, d: x + y });
+    for (let x = 0; x < n; x++) cases.push({ x, y });
   }
-  cases.sort((a, b) => a.d - b.d || a.y - b.y);
   return cases;
 }
 
