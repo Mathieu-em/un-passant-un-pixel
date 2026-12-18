@@ -198,7 +198,19 @@ async function ecouterTempsReel(surMessage, surEtat, role = 'ecran') {
     return null;
   }
 
-  const client = new Ably.Realtime({ authUrl: adresseJeton, logLevel: 2 });
+  const client = new Ably.Realtime({
+    authCallback: async (_params, callback) => {
+      try {
+        const rep = await fetch(adresseJeton, { cache: 'no-store' });
+        const data = await rep.json();
+        if (!rep.ok) callback(data.erreur || `HTTP ${rep.status}`, null);
+        else callback(null, data);
+      } catch (e) {
+        callback(e.message || 'Erreur réseau jeton', null);
+      }
+    },
+    logLevel: 2,
+  });
   client.connection.on((changement) => surEtat(changement.current, changement.reason));
   const lire = (message) => {
     let donnees = message.data;

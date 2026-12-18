@@ -367,7 +367,9 @@ const indicateur = document.getElementById('direct');
 function surEtat(etatConnexion, raison) {
   enDirect = etatConnexion === 'connected';
   indicateur.classList.toggle('actif', enDirect);
-  const detail = !enDirect && raison && raison.message ? ` (${raison.message})` : '';
+  const detail = !enDirect && raison
+    ? ` (${raison.code ? `${raison.code} : ` : ''}${raison.message || raison})`
+    : '';
   indicateur.textContent = enDirect
     ? 'En direct'
     : etatConnexion === 'indisponible'
