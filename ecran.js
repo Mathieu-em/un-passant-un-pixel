@@ -42,26 +42,87 @@ function dessinerQR() {
 
 // ---------- Affichage de la grille et des compteurs ----------
 function majCompteurs(nb) {
-  document.getElementById('vide').hidden = nb > 0;
+  document.getElementById('vide').hidden = nb > 0 || apercus.size > 0;
   document.getElementById('nb').textContent = nb;
   document.getElementById('mot').textContent = nb > 1 ? 'passants' : 'passant';
   document.getElementById('taille').textContent = nb ? `Grille de ${cote(nb)} × ${cote(nb)}` : '\u00a0';
 }
 
+// ---------- Les cases en attente : des passants en train de choisir ----------
+// id du téléphone → { couleur, vu } ; reçu en direct par WebSocket
+const apercus = new Map();
+const COULEURS_PERMISES = new Set(NUANCIER.map((t) => t.hex));
+let eclatValeur = 0;
+
+// Dessine l'écran : les pixels visibles, puis les cases qui clignotent
+function dessinerEcran() {
+  const visibles = pixels.slice(0, affiches);
+  const enAttente = [...apercus.values()];
+  const tous = [...visibles, ...enAttente.map(() => CASE_VIDE)];
+  dessiner(canvas, tous, { eclat: eclatValeur, eclatIndice: visibles.length - 1 });
+  if (enAttente.length) {
+    const t = performance.now() / 1000;
+    const opacite = mouvementReduit ? 0.7 : 0.3 + 0.7 * (0.5 + 0.5 * Math.sin((t * Math.PI * 2) / 1.2));
+    enAttente.forEach((a, i) => dessinerCase(canvas, visibles.length + i, tous.length, a.couleur, opacite));
+  }
+}
+
+function majChoix() {
+  const n = apercus.size;
+  document.getElementById('choix').textContent = n === 0 ? ''
+    : n === 1 ? 'Quelqu’un choisit sa couleur…'
+    : `${n} personnes choisissent leur couleur…`;
+  document.getElementById('vide').hidden = affiches > 0 || n > 0;
+}
+
+// Un téléphone qui ne donne plus signe de vie depuis 20 s est oublié
+function nettoyerApercus() {
+  const limite = Date.now() - 20000;
+  let change = false;
+  for (const [id, a] of apercus) if (a.vu < limite) { apercus.delete(id); change = true; }
+  if (change) { majChoix(); if (!enCours) dessinerEcran(); }
+}
+setInterval(nettoyerApercus, 4000);
+
+// Le clignotement : environ 20 images par seconde, seulement s'il y a des cases en attente
+let dernierTrace = 0;
+function boucleApercus(t) {
+  requestAnimationFrame(boucleApercus);
+  if (!apercus.size || enCours || t - dernierTrace < 50) return;
+  dernierTrace = t;
+  dessinerEcran();
+}
+requestAnimationFrame(boucleApercus);
+
+function surApercu(nom, d) {
+  if (!d || typeof d.id !== 'string' || d.id.length > 40) return;
+  if (nom === 'apercu:choix' && COULEURS_PERMISES.has(d.couleur)) {
+    if (!apercus.has(d.id) && apercus.size >= 12) return; // garde-fou
+    apercus.set(d.id, { couleur: d.couleur, vu: Date.now() });
+  } else if (nom === 'apercu:parti') {
+    apercus.delete(d.id);
+  } else {
+    return;
+  }
+  majChoix();
+  if (!enCours) dessinerEcran();
+}
+
 // Dessine les pixels visibles ; avecEclat : le dernier s'allume brièvement en blanc
 function rendre(avecEclat = false) {
   cancelAnimationFrame(eclat);
-  const visibles = pixels.slice(0, affiches);
   if (avecEclat && !mouvementReduit) {
     const debut = performance.now();
     const pas = (t) => {
       const p = Math.min(1, (t - debut) / 700);
-      dessiner(canvas, visibles, { eclat: 1 - p });
+      eclatValeur = 1 - p;
+      dessinerEcran();
       if (p < 1) eclat = requestAnimationFrame(pas);
     };
     eclat = requestAnimationFrame(pas);
   } else {
-    dessiner(canvas, visibles);
+    eclatValeur = 0;
+    dessinerEcran();
   }
   majCompteurs(affiches);
 }
@@ -89,7 +150,8 @@ function prendreLEcran(k) {
     const teinte = NUANCIER.find((t) => t.hex === couleur);
 
     // La grille s'agrandit d'abord : la case du nouveau pixel attend, vide
-    dessiner(canvas, [...pixels.slice(0, k), CASE_VIDE]);
+    const total = k + 1 + apercus.size;
+    dessiner(canvas, [...pixels.slice(0, k), ...Array(1 + apercus.size).fill(CASE_VIDE)]);
     majCompteurs(k + 1);
 
     voile.style.background = couleur;
@@ -106,7 +168,7 @@ function prendreLEcran(k) {
     }
 
     // Le voile s'ouvre depuis le centre, reste, puis se rétracte dans sa case
-    const cible = rectCase(k, k + 1);
+    const cible = rectCase(k, total);
     const sx = cible.cote / innerWidth;
     const sy = cible.cote / innerHeight;
     const vers = `translate(${cible.left}px, ${cible.top}px) scale(${sx}, ${sy})`;
@@ -208,6 +270,7 @@ function surEtat(etatConnexion) {
 }
 
 function surMessage(nom, d) {
+  if (nom.startsWith('apercu:')) return surApercu(nom, d);
   if (nom === 'remise-a-zero') {
     jour = null;
     pixels = [];

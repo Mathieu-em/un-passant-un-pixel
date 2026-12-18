@@ -80,6 +80,14 @@ h1 {
 }
 .taille { color: var(--gris); font-size: clamp(0.9rem, 1.8vmin, 1.2rem); margin-top: 0.3em; }
 
+.choix {
+  min-height: 1.4em;
+  margin-top: 0.4em;
+  font-weight: 800;
+  font-size: clamp(0.95rem, 2vmin, 1.35rem);
+  color: var(--signal);
+}
+
 /* Le bloc jaune : la seule couleur de l'interface */
 .qr-bloc {
   display: flex;

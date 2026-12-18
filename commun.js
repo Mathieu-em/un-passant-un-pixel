@@ -63,11 +63,27 @@ function dessiner(canvas, pixels, options = {}) {
     ctx.strokeRect(x * c + e / 2, y * c + e / 2, c - e, c - e);
   }
 
-  if (options.eclat > 0 && pixels.length) {
-    const { x, y } = position(pixels.length - 1);
+  const ke = options.eclatIndice ?? pixels.length - 1;
+  if (options.eclat > 0 && ke >= 0) {
+    const { x, y } = position(ke);
     ctx.fillStyle = `rgba(255,255,255,${0.85 * options.eclat})`;
     ctx.fillRect(x * c, y * c, c, c);
   }
+}
+
+// Remplit la case n° k d'une grille de « total » pixels, avec une opacité
+// (sert aux cases qui clignotent pendant qu'un passant choisit)
+function dessinerCase(canvas, k, total, couleur, opacite = 1) {
+  const ctx = canvas.getContext('2d');
+  const n = cote(total);
+  const c = canvas.width / n;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const joint = c >= 10 ? Math.min(6 * dpr, Math.max(1, Math.round(c * 0.045))) : 0;
+  const { x, y } = position(k);
+  ctx.globalAlpha = opacite;
+  ctx.fillStyle = couleur;
+  ctx.fillRect(x * c + joint, y * c + joint, c - joint * 2, c - joint * 2);
+  ctx.globalAlpha = 1;
 }
 
 // « 1re personne », « 24e personne »
@@ -81,8 +97,8 @@ const avecMajuscule = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 // surEtat reçoit l'état de la connexion : « connected », « disconnected »…
 // ou « indisponible » si le temps réel n'est pas configuré.
 // Renvoie le client (pour pouvoir le fermer), ou null.
-async function ecouterTempsReel(surMessage, surEtat) {
-  const adresseJeton = new URL('api/temps-reel', location.href).href;
+async function ecouterTempsReel(surMessage, surEtat, role = 'ecran') {
+  const adresseJeton = new URL(`api/temps-reel?role=${role}`, location.href).href;
   if (typeof Ably === 'undefined') { surEtat('indisponible'); return null; }
   try {
     // On vérifie d'abord que le serveur sait fournir un jeton
@@ -95,10 +111,15 @@ async function ecouterTempsReel(surMessage, surEtat) {
 
   const client = new Ably.Realtime({ authUrl: adresseJeton, logLevel: 1 });
   client.connection.on((changement) => surEtat(changement.current));
-  client.channels.get('ecran').subscribe((message) => {
+  const lire = (message) => {
     let donnees = message.data;
     try { donnees = JSON.parse(message.data); } catch (e) { /* déjà un objet */ }
-    surMessage(message.name, donnees);
-  });
+    return donnees;
+  };
+  client.channels.get('ecran').subscribe((m) => surMessage(m.name, lire(m)));
+  // L'écran écoute aussi les aperçus ; les téléphones, eux, y publient
+  if (role === 'ecran') {
+    client.channels.get('apercu').subscribe((m) => surMessage(`apercu:${m.name}`, lire(m)));
+  }
   return client;
 }

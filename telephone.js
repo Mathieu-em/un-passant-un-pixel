@@ -18,6 +18,9 @@ const memoire = {
 function afficher(nom) {
   document.querySelectorAll('.vue').forEach((v) => { v.hidden = v.dataset.vue !== nom; });
   if (nom === 'fin' && typeof couperTempsReel === 'function') couperTempsReel();
+  if (typeof commencerAnnonces === 'function') {
+    if (nom === 'couleur') commencerAnnonces(); else arreterAnnonces();
+  }
   if (nom === 'couleur') majApercu();
   if (nom === 'jours') chargerJours();
   window.scrollTo(0, 0);
@@ -82,7 +85,7 @@ let dejaPose = false;
 
 async function brancherTempsReel() {
   if (client) return;
-  client = await ecouterTempsReel(async (nom, d) => {
+  const nouveau = await ecouterTempsReel(async (nom, d) => {
     if (nom === 'pixel' && d && d.jour === jour && d.numero === pixels.length + 1) {
       pixels.push(d.couleur);
     } else if (nom !== 'pixel' || !d || d.jour !== jour || d.numero > pixels.length + 1) {
@@ -97,11 +100,49 @@ async function brancherTempsReel() {
     if (dejaPose) return;
     majNumero();
     if (!document.querySelector('[data-vue="couleur"]').hidden) majApercu();
-  }, () => {});
+  }, () => {}, 'telephone');
+  client = nouveau;
+  if (client && !document.querySelector('[data-vue="couleur"]').hidden) commencerAnnonces();
 }
+
+// ---------- Ce que je regarde, envoyé à l'écran en direct (WebSocket) ----------
+// Pendant le choix, l'écran fait clignoter ma future case dans la couleur touchée.
+// Rien n'est enregistré : c'est un simple aperçu.
+const monId = Math.random().toString(36).slice(2, 12);
+let battement = null;
+
+function envoyer(nom, donnees) {
+  if (!client) return;
+  try {
+    const envoi = client.channels.get('apercu').publish(nom, JSON.stringify({ id: monId, ...donnees }));
+    if (envoi && envoi.catch) envoi.catch(() => {});
+  } catch (e) { /* l'aperçu est facultatif */ }
+}
+
+function annoncerChoix() { if (battement) envoyer('choix', { couleur: choix.hex }); }
+
+function commencerAnnonces() {
+  clearInterval(battement);
+  battement = setInterval(annoncerChoix, 8000); // « je suis toujours là »
+  annoncerChoix();
+}
+
+function arreterAnnonces() {
+  if (!battement) return;
+  clearInterval(battement);
+  battement = null;
+  envoyer('parti', {});
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) arreterAnnonces();
+  else if (!document.querySelector('[data-vue="couleur"]').hidden) commencerAnnonces();
+});
+addEventListener('pagehide', arreterAnnonces);
 
 // Quand le passant a fini, on coupe la connexion
 function couperTempsReel() {
+  arreterAnnonces();
   if (client) { client.close(); client = null; }
 }
 
@@ -118,6 +159,7 @@ NUANCIER.forEach((teinte) => {
     choix = teinte;
     nuancier.querySelectorAll('button').forEach((x) => x.setAttribute('aria-checked', x === b));
     majApercu();
+    annoncerChoix();
   });
   nuancier.appendChild(b);
 });
@@ -136,6 +178,7 @@ btnPoser.addEventListener('click', async () => {
   btnPoser.disabled = true;
   btnPoser.textContent = 'Envoi à l’écran…';
   erreurPose.textContent = '';
+  arreterAnnonces(); // la case clignotante laisse la place au vrai pixel
   try {
     const data = await api('api/pixels', {
       method: 'POST',
@@ -148,6 +191,7 @@ btnPoser.addEventListener('click', async () => {
     montrerPose(data.numero, choix.hex, false);
   } catch (e) {
     erreurPose.textContent = e.message;
+    commencerAnnonces();
   } finally {
     btnPoser.disabled = false;
     btnPoser.textContent = 'Poser mon pixel';

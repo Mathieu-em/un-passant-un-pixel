@@ -1,4 +1,4 @@
-// GET /api/temps-reel → jeton Ably pour écouter le canal « ecran » en WebSocket
+// GET /api/temps-reel?role=ecran|telephone → jeton Ably (WebSocket) aux droits limités
 import { tempsReelActif, demandeDeJeton } from '../lib/temps-reel.js';
 
 export default function handler(req, res) {
@@ -6,5 +6,6 @@ export default function handler(req, res) {
   if (!tempsReelActif) {
     return res.status(503).json({ erreur: 'Temps réel non configuré (variable ABLY_API_KEY absente).' });
   }
-  return res.status(200).json(demandeDeJeton());
+  const role = req.query.role === 'telephone' ? 'telephone' : 'ecran';
+  return res.status(200).json(demandeDeJeton(role));
 }
