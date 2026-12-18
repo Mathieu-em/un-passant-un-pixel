@@ -188,7 +188,9 @@ function couleurMoyenne(pixels) {
 // Renvoie le client (pour pouvoir le fermer), ou null.
 async function ecouterTempsReel(surMessage, surEtat, role = 'ecran') {
   const adresseJeton = new URL(`api/temps-reel?role=${role}`, location.href).href;
-  if (typeof Ably === 'undefined') { surEtat('indisponible'); return null; }
+  const aV3 = typeof AblyPubSub !== 'undefined' && typeof AblyPubSub.createClient === 'function';
+  const aV2 = typeof Ably !== 'undefined' && typeof Ably.Realtime === 'function';
+  if (!aV3 && !aV2) { surEtat('indisponible'); return null; }
   let jetonInitial = null;
   try {
     // On vérifie d'abord que le serveur sait fournir un jeton
@@ -204,7 +206,7 @@ async function ecouterTempsReel(surMessage, surEtat, role = 'ecran') {
     return null;
   }
 
-  const client = new Ably.Realtime({
+  const options = {
     authCallback: async (_params, callback) => {
       if (jetonInitial) {
         const j = jetonInitial;
@@ -222,7 +224,8 @@ async function ecouterTempsReel(surMessage, surEtat, role = 'ecran') {
       }
     },
     logLevel: 2,
-  });
+  };
+  const client = aV3 ? AblyPubSub.createClient(options) : new Ably.Realtime(options);
   client.connection.on((changement) => surEtat(changement.current, changement.reason));
   const lire = (message) => {
     let donnees = message.data;
